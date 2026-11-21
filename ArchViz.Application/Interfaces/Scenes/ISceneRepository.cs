@@ -3,54 +3,29 @@ using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
-public interface ISceneRepository
+public interface ISceneRepository : ISceneQueries
 {
     Task<int?> AddAsync(
         Scene scene,
         string managerId,
         CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Scene>> GetByOrderIdAsync(
-    int orderId,
-    CancellationToken cancellationToken);
-
     Task<int?> AddAssignmentAsync(
     SceneAssignment assignment,
     string managerId,
-    CancellationToken cancellationToken);
-
-    Task<Scene?> GetByIdAsync(
-    int id,
     CancellationToken cancellationToken);
 
     Task<bool> HasActiveAssignmentAsync(
         int sceneId,
         CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Scene>> GetAssignedToAsync(
-    string visualizerId,
-    CancellationToken cancellationToken);
-
     Task<int?> AddRequirementsRevisionAsync(
     SceneRequirementsRevision revision,
-    CancellationToken cancellationToken);
-
-    Task<SceneRequirementsRevision?> GetLatestRequirementsAsync(
-        int sceneId,
-        CancellationToken cancellationToken);
-
-    Task<SceneRequirementsRevision?> GetLatestAssignedRequirementsAsync(
-    int sceneId,
-    string visualizerId,
     CancellationToken cancellationToken);
 
     Task<int?> TrySubmitAssessmentAsync(
     Scene scene,
     SceneAssessment assessment,
-    CancellationToken cancellationToken);
-
-    Task<SceneAssessment?> GetLatestAssessmentAsync(
-    int requirementsRevisionId,
     CancellationToken cancellationToken);
 
     Task<int?> TryApprovePlanAsync(
@@ -67,4 +42,21 @@ public interface ISceneRepository
     int sceneId,
     string visualizerId,
     CancellationToken cancellationToken);
+
+    /// <summary>Loads a tracked scene of the order and locks its row. Lock the order first.</summary>
+    Task<Scene?> GetForUpdateAsync(
+        int orderId,
+        int sceneId,
+        CancellationToken cancellationToken);
+
+    Task<int?> GetOrderIdAsync(
+        int sceneId,
+        CancellationToken cancellationToken);
+
+    Task<int> GetNextRequirementsVersionAsync(
+        int sceneId,
+        CancellationToken cancellationToken);
+
+    /// <summary>Stages a revision inside the current unit of work, without its own transaction.</summary>
+    void AddRequirementsRevision(SceneRequirementsRevision revision);
 }

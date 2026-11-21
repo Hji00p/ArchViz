@@ -1,3 +1,5 @@
+using ArchViz.Domain.Common;
+
 namespace ArchViz.Domain.Scenes;
 
 public enum RenderStatus
@@ -62,7 +64,7 @@ public sealed class RenderVersion
     {
         if (Status != expected)
         {
-            throw new InvalidOperationException("The render is not in the expected review state.");
+            throw new DomainException("The render is not in the expected review state.");
         }
     }
 }

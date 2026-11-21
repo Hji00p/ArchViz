@@ -4,19 +4,10 @@ using Microsoft.AspNetCore.Identity;
 
 namespace ArchViz.Infrastructure.Identity;
 
-public sealed class RegistrationService : IRegistrationService
+public sealed class RegistrationService(
+    UserManager<AppUser> users,
+    ArchVizDbContext db) : IRegistrationService
 {
-    private readonly UserManager<AppUser> _users;
-    private readonly ArchVizDbContext _db;
-
-    public RegistrationService(
-        UserManager<AppUser> users,
-        ArchVizDbContext db)
-    {
-        _users = users;
-        _db = db;
-    }
-
     public async Task<RegistrationResult> RegisterAsync(
         string email,
         string password)
@@ -28,9 +19,9 @@ public sealed class RegistrationService : IRegistrationService
         };
 
         await using var transaction =
-            await _db.Database.BeginTransactionAsync();
+            await db.Database.BeginTransactionAsync();
 
-        var creationResult = await _users.CreateAsync(user, password);
+        var creationResult = await users.CreateAsync(user, password);
 
         if (!creationResult.Succeeded)
         {
@@ -42,7 +33,7 @@ public sealed class RegistrationService : IRegistrationService
                     .ToArray());
         }
 
-        var roleResult = await _users.AddToRoleAsync(user, "Client");
+        var roleResult = await users.AddToRoleAsync(user, "Client");
 
         if (!roleResult.Succeeded)
         {

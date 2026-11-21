@@ -1,3 +1,5 @@
+using ArchViz.Domain.Common;
+
 namespace ArchViz.Domain.Orders;
 
 public sealed class Order
@@ -42,8 +44,8 @@ public sealed class Order
 
         if (Status != OrderStatus.Submitted || ManagerId is not null)
         {
-            throw new InvalidOperationException(
-                "Замовлення недоступне для взяття.");
+            throw new DomainException(
+                "The order is not available to claim.");
         }
 
         ManagerId = managerId;
@@ -52,11 +54,21 @@ public sealed class Order
 
     public DateTimeOffset? CompletedAt { get; private set; }
 
+    /// <summary>The order still accepts work, files, and messages.</summary>
+    public bool IsOpen => Status is not (OrderStatus.Completed or OrderStatus.Cancelled);
+
+    /// <summary>The order has a manager and is being planned or executed.</summary>
+    public bool IsActive => Status is OrderStatus.InPlanning or OrderStatus.InProgress;
+
+    public bool IsOwnedBy(string userId) => ClientId == userId;
+
+    public bool IsManagedBy(string userId) => ManagerId is not null && ManagerId == userId;
+
     public void Complete()
     {
         if (Status is not (OrderStatus.InPlanning or OrderStatus.InProgress))
         {
-            throw new InvalidOperationException("Only an active order can be completed.");
+            throw new DomainException("Only an active order can be completed.");
         }
 
         Status = OrderStatus.Completed;
@@ -68,7 +80,7 @@ public sealed class Order
         ArgumentException.ThrowIfNullOrWhiteSpace(managerId);
         if (Status is not (OrderStatus.InPlanning or OrderStatus.InProgress))
         {
-            throw new InvalidOperationException("Only an active order can be transferred.");
+            throw new DomainException("Only an active order can be transferred.");
         }
 
         ManagerId = managerId;
@@ -78,7 +90,7 @@ public sealed class Order
     {
         if (Status is OrderStatus.Cancelled or OrderStatus.Completed)
         {
-            throw new InvalidOperationException("The order cannot be cancelled.");
+            throw new DomainException("The order cannot be cancelled.");
         }
 
         Status = OrderStatus.Cancelled;

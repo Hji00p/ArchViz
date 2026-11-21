@@ -3,20 +3,11 @@ using ArchViz.Domain.Estimation;
 
 namespace ArchViz.Application.Estimation;
 
-public sealed class SaveScenePredictionHandler
+public sealed class SaveScenePredictionHandler(
+    GetSceneAssessmentHandler getAssessment,
+    IEstimationRepository estimation)
 {
     private const string ModelVersion = "synthetic-sdca-v1";
-
-    private readonly GetSceneAssessmentHandler _getAssessment;
-    private readonly IEstimationRepository _estimation;
-
-    public SaveScenePredictionHandler(
-        GetSceneAssessmentHandler getAssessment,
-        IEstimationRepository estimation)
-    {
-        _getAssessment = getAssessment;
-        _estimation = estimation;
-    }
 
     public async Task<SaveScenePredictionResult> HandleAsync(
         int orderId,
@@ -24,7 +15,7 @@ public sealed class SaveScenePredictionHandler
         string managerId,
         CancellationToken cancellationToken)
     {
-        var assessment = await _getAssessment.HandleAsync(
+        var assessment = await getAssessment.HandleAsync(
             orderId, sceneId, managerId, cancellationToken);
 
         if (assessment is null)
@@ -32,7 +23,7 @@ public sealed class SaveScenePredictionHandler
             return new(SaveScenePredictionStatus.AssessmentNotFound);
         }
 
-        var model = await _estimation.GetModelVersionAsync(
+        var model = await estimation.GetModelVersionAsync(
             ModelVersion, cancellationToken);
 
         if (model is null)
@@ -40,12 +31,12 @@ public sealed class SaveScenePredictionHandler
             return new(SaveScenePredictionStatus.ModelNotRegistered);
         }
 
-        var prediction = await _estimation.GetPredictionAsync(
+        var prediction = await estimation.GetPredictionAsync(
             assessment.Id, model.Id, cancellationToken);
 
         if (prediction is null)
         {
-            prediction = await _estimation.AddPredictionAsync(
+            prediction = await estimation.AddPredictionAsync(
                 new MLPrediction(
                     assessment.Id,
                     model.Id,

@@ -1,3 +1,5 @@
+using ArchViz.Domain.Common;
+
 namespace ArchViz.Domain.Scenes;
 
 public sealed class SceneAssignment
@@ -15,7 +17,7 @@ public sealed class SceneAssignment
     {
         if (EndedAt is not null)
         {
-            throw new InvalidOperationException("The assignment has already ended.");
+            throw new DomainException("The assignment has already ended.");
         }
 
         EndedById = managerId;

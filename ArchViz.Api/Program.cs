@@ -1,26 +1,20 @@
-using ArchViz.Application.Auth;
-using ArchViz.Application.Communication;
-using ArchViz.Application.Estimation;
-using ArchViz.Application.Orders;
-using ArchViz.Application.Scenes;
-using ArchViz.Application.Users;
+using ArchViz.Api.ErrorHandling;
+using ArchViz.Api.Extensions;
+using ArchViz.Infrastructure;
 using ArchViz.Infrastructure.Identity;
-using ArchViz.Infrastructure.MachineLearning;
-using ArchViz.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-
 builder.Services.AddControllers();
 
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+// Every error response uses the RFC 7807 Problem Details format.
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -48,33 +42,8 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-builder.Services.AddDbContext<ArchVizDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("ArchViz")
-        ?? throw new InvalidOperationException("Failed connection string")));
-
-builder.Services.AddDataProtection();
-builder.Services
-    .AddIdentityCore<AppUser>(options =>
-    {
-        options.User.RequireUniqueEmail = true;
-        options.Password.RequiredLength = 8;
-        options.Password.RequireUppercase = true;
-        options.Password.RequireLowercase = true;
-        options.Password.RequireDigit = true;
-        options.Password.RequireNonAlphanumeric = true;
-    })
-    .AddRoles<IdentityRole>()
-    .AddSignInManager()
-    .AddEntityFrameworkStores<ArchVizDbContext>()
-    .AddDefaultTokenProviders();
-
-
-builder.Services.AddScoped<IOrderRepository, OrderRepository>();
-builder.Services.AddScoped<SubmitOrderHandler>();
-builder.Services.AddScoped<GetOrdersHandler>();
-builder.Services.AddScoped<GetOrderByIdHandler>();
-builder.Services.AddScoped<IRegistrationService, RegistrationService>();
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddApplication();
 
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException(
@@ -109,66 +78,9 @@ builder.Services
         };
     });
 
-
 builder.Services.AddAuthorization();
 
-
-
-builder.Services.AddScoped<ILoginService, LoginService>();
-builder.Services.AddScoped<IAccessTokenService, AccessTokenService>();
-
-builder.Services.AddScoped<GetOrderQueueHandler>();
-builder.Services.AddScoped<ClaimOrderHandler>();
-
-builder.Services.AddScoped<GetManagedOrdersHandler>();
-
-builder.Services.AddScoped<GetManagedOrderByIdHandler>();
-
-builder.Services.AddScoped<ISceneRepository, SceneRepository>();
-
-builder.Services.AddScoped<CreateSceneHandler>();
-
-builder.Services.AddScoped<GetOrderScenesHandler>();
-
-builder.Services.AddScoped<IUserDirectory, UserDirectory>();
-
-builder.Services.AddScoped<AssignVisualizerHandler>();
-
-builder.Services.AddScoped<GetMyScenesHandler>();
-
-builder.Services.AddScoped<AddSceneRequirementsHandler>();
-
-builder.Services.AddScoped<AddSceneRequirementsHandler>();
-
-builder.Services.AddScoped<GetMySceneRequirementsHandler>();
-
-builder.Services.AddScoped<SubmitSceneAssessmentHandler>();
-
-builder.Services.AddScoped<GetSceneAssessmentHandler>();
-
-builder.Services.AddSingleton<ISceneHoursPredictor, MlSceneHoursPredictor>();
-
-builder.Services.AddScoped<IEstimationRepository, EstimationRepository>();
-
-builder.Services.AddScoped<SaveScenePredictionHandler>();
-
-builder.Services.AddScoped<ApproveScenePlanHandler>();
-
-builder.Services.AddScoped<StartSceneWorkHandler>();
-
-builder.Services.AddScoped<ISceneTimeRepository, SceneTimeRepository>();
-
-builder.Services.AddScoped<IDeliveryRepository, DeliveryRepository>();
-
-builder.Services.AddScoped<IOrderWorkflowRepository, OrderWorkflowRepository>();
-
-builder.Services.AddScoped<ICommunicationRepository, CommunicationRepository>();
-
 var app = builder.Build();
-
-
-
-
 
 if (app.Environment.IsDevelopment())
 {
@@ -180,7 +92,9 @@ if (app.Environment.IsDevelopment())
     await RoleSeeder.SeedAsync(roleManager);
 }
 
-// Configure the HTTP request pipeline.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -188,7 +102,6 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
-
 
 app.UseAuthentication();
 app.UseAuthorization();

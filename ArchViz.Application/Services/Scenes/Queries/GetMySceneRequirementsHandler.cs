@@ -1,20 +1,14 @@
 ﻿namespace ArchViz.Application.Scenes;
 
-public sealed class GetMySceneRequirementsHandler
+public sealed class GetMySceneRequirementsHandler(
+    ISceneQueries scenes)
 {
-    private readonly ISceneRepository _scenes;
-
-    public GetMySceneRequirementsHandler(ISceneRepository scenes)
-    {
-        _scenes = scenes;
-    }
-
     public async Task<SceneRequirementsResponse?> HandleAsync(
         int sceneId,
         string visualizerId,
         CancellationToken cancellationToken)
     {
-        var revision = await _scenes.GetLatestAssignedRequirementsAsync(
+        var revision = await scenes.GetLatestAssignedRequirementsAsync(
             sceneId,
             visualizerId,
             cancellationToken);

@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace ArchViz.Api.Contracts.Orders;
+namespace ArchViz.Application.Orders;
 
 public record SubmitOrderRequest(
     [Required]

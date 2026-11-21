@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace ArchViz.Api.Contracts.Auth;
+namespace ArchViz.Application.Auth;
 
 public record RegisterRequest(
     [Required]

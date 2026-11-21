@@ -1,63 +1,56 @@
-using System.ComponentModel.DataAnnotations;
-using System.Security.Claims;
 using ArchViz.Application.Communication;
-using ArchViz.Application.Scenes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ArchViz.Api.Controllers;
 
-[ApiController]
 [Authorize]
 [Route("api")]
-public sealed class CommunicationController(ICommunicationRepository communication) : ControllerBase
+public sealed class CommunicationController : ApiControllerBase
 {
-    private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
-
     [HttpGet("orders/{orderId:int}/messages")]
-    public Task<IActionResult> GetOrderMessages(int orderId, int? beforeId, CancellationToken ct) =>
-        List(orderId, null, beforeId, ct);
+    public Task<IActionResult> GetOrderMessages(
+        int orderId, int? beforeId, [FromServices] GetChatMessagesHandler handler, CancellationToken ct) =>
+        ListAsync(handler, orderId, sceneId: null, beforeId, ct);
 
     [HttpPost("orders/{orderId:int}/messages")]
-    public Task<IActionResult> SendOrderMessage(int orderId, SendChatMessage request, CancellationToken ct) =>
-        Send(orderId, null, request, ct);
+    public Task<IActionResult> SendOrderMessage(
+        int orderId, SendChatMessage request, [FromServices] SendChatMessageHandler handler, CancellationToken ct) =>
+        SendAsync(handler, orderId, sceneId: null, request, ct);
 
     [HttpGet("orders/{orderId:int}/scenes/{sceneId:int}/messages")]
-    public Task<IActionResult> GetSceneMessages(int orderId, int sceneId, int? beforeId, CancellationToken ct) =>
-        List(orderId, sceneId, beforeId, ct);
+    public Task<IActionResult> GetSceneMessages(
+        int orderId, int sceneId, int? beforeId, [FromServices] GetChatMessagesHandler handler,
+        CancellationToken ct) =>
+        ListAsync(handler, orderId, sceneId, beforeId, ct);
 
     [HttpPost("orders/{orderId:int}/scenes/{sceneId:int}/messages")]
     public Task<IActionResult> SendSceneMessage(
-        int orderId, int sceneId, SendChatMessage request, CancellationToken ct) =>
-        Send(orderId, sceneId, request, ct);
+        int orderId, int sceneId, SendChatMessage request, [FromServices] SendChatMessageHandler handler,
+        CancellationToken ct) =>
+        SendAsync(handler, orderId, sceneId, request, ct);
 
     [HttpGet("notifications")]
-    public async Task<IActionResult> GetNotifications(int? beforeId, CancellationToken ct) =>
-        Ok(await communication.ListNotificationsAsync(UserId, beforeId, ct));
+    public async Task<IActionResult> GetNotifications(
+        int? beforeId, [FromServices] GetNotificationsHandler handler, CancellationToken ct) =>
+        Ok(await handler.ListAsync(CurrentUserId, beforeId, ct));
 
     [HttpPut("notifications/{notificationId:int}/read")]
-    public async Task<IActionResult> ReadNotification(int notificationId, CancellationToken ct) =>
-        await communication.MarkReadAsync(notificationId, UserId, ct) ? NoContent() : NotFound();
+    public async Task<IActionResult> ReadNotification(
+        int notificationId, [FromServices] GetNotificationsHandler handler, CancellationToken ct) =>
+        await handler.MarkReadAsync(notificationId, CurrentUserId, ct) ? NoContent() : NotFound();
 
-    private async Task<IActionResult> List(
-        int orderId, int? sceneId, int? beforeId, CancellationToken ct)
+    private async Task<IActionResult> ListAsync(
+        GetChatMessagesHandler handler, int orderId, int? sceneId, int? beforeId, CancellationToken ct)
     {
-        var messages = await communication.ListMessagesAsync(orderId, sceneId, UserId, beforeId, ct);
+        var messages = await handler.HandleAsync(orderId, sceneId, CurrentUserId, beforeId, ct);
         return messages is null ? NotFound() : Ok(messages);
     }
 
-    private async Task<IActionResult> Send(
-        int orderId, int? sceneId, SendChatMessage request, CancellationToken ct)
+    private async Task<IActionResult> SendAsync(
+        SendChatMessageHandler handler, int orderId, int? sceneId, SendChatMessage request, CancellationToken ct)
     {
-        var result = await communication.SendAsync(orderId, sceneId, UserId, request.Content, ct);
-        return result.Status switch
-        {
-            DeliveryStatus.Success => StatusCode(201, new { id = result.Id }),
-            DeliveryStatus.NotFound => NotFound(),
-            DeliveryStatus.Conflict => Conflict(new { message = "This conversation is read-only." }),
-            _ => throw new InvalidOperationException("Unexpected chat result.")
-        };
+        var result = await handler.HandleAsync(orderId, sceneId, CurrentUserId, request.Content, ct);
+        return ToActionResult(result, created: true);
     }
 }
-
-public record SendChatMessage([Required, StringLength(4000)] string Content);

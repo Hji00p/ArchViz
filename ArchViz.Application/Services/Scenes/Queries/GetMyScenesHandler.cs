@@ -1,23 +1,17 @@
 ﻿namespace ArchViz.Application.Scenes;
 
-public sealed class GetMyScenesHandler
+public sealed class GetMyScenesHandler(
+    ISceneQueries scenes)
 {
-    private readonly ISceneRepository _scenes;
-
-    public GetMyScenesHandler(ISceneRepository scenes)
-    {
-        _scenes = scenes;
-    }
-
     public async Task<IReadOnlyList<SceneResponse>> HandleAsync(
         string visualizerId,
         CancellationToken cancellationToken)
     {
-        var scenes = await _scenes.GetAssignedToAsync(
+        var assignedScenes = await scenes.GetAssignedToAsync(
             visualizerId,
             cancellationToken);
 
-        return scenes
+        return assignedScenes
             .Select(scene => new SceneResponse(
                 scene.Id,
                 scene.OrderId,

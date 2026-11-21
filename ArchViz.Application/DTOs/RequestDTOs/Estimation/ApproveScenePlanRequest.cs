@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace ArchViz.Api.Contracts.Scenes;
+namespace ArchViz.Application.Estimation;
 
 public record ApproveScenePlanRequest(
     [Range(1, int.MaxValue)] int PredictionId,

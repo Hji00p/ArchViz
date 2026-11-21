@@ -5,22 +5,11 @@ using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
-public sealed class AssignVisualizerHandler
+public sealed class AssignVisualizerHandler(
+    IOrderRepository orders,
+    ISceneRepository scenes,
+    IUserDirectory users)
 {
-    private readonly IOrderRepository _orders;
-    private readonly ISceneRepository _scenes;
-    private readonly IUserDirectory _users;
-
-    public AssignVisualizerHandler(
-        IOrderRepository orders,
-        ISceneRepository scenes,
-        IUserDirectory users)
-    {
-        _orders = orders;
-        _scenes = scenes;
-        _users = users;
-    }
-
     public async Task<AssignVisualizerResult> HandleAsync(
         int orderId,
         int sceneId,
@@ -28,7 +17,7 @@ public sealed class AssignVisualizerHandler
         string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdAsync(
+        var order = await orders.GetByIdAsync(
             orderId, cancellationToken);
 
         if (order is null || order.ManagerId != managerId)
@@ -36,7 +25,7 @@ public sealed class AssignVisualizerHandler
             return new(AssignVisualizerStatus.NotFound);
         }
 
-        var scene = await _scenes.GetByIdAsync(
+        var scene = await scenes.GetByIdAsync(
             sceneId, cancellationToken);
 
         if (scene is null || scene.OrderId != orderId)
@@ -50,12 +39,12 @@ public sealed class AssignVisualizerHandler
             return new(AssignVisualizerStatus.InvalidState);
         }
 
-        if (!await _users.IsInRoleAsync(visualizerId, "Visualizer"))
+        if (!await users.IsInRoleAsync(visualizerId, "Visualizer"))
         {
             return new(AssignVisualizerStatus.InvalidVisualizer);
         }
 
-        if (await _scenes.HasActiveAssignmentAsync(
+        if (await scenes.HasActiveAssignmentAsync(
             sceneId, cancellationToken))
         {
             return new(AssignVisualizerStatus.AlreadyAssigned);
@@ -63,12 +52,12 @@ public sealed class AssignVisualizerHandler
 
         var assignment = new SceneAssignment(sceneId, visualizerId);
 
-        var assignmentId = await _scenes.AddAssignmentAsync(
+        var assignmentId = await scenes.AddAssignmentAsync(
             assignment, managerId, cancellationToken);
 
         if (assignmentId is null)
         {
-            return new(await _scenes.HasActiveAssignmentAsync(sceneId, cancellationToken)
+            return new(await scenes.HasActiveAssignmentAsync(sceneId, cancellationToken)
                 ? AssignVisualizerStatus.AlreadyAssigned
                 : AssignVisualizerStatus.InvalidState);
         }

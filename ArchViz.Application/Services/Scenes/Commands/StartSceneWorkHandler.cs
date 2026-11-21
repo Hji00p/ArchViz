@@ -9,21 +9,15 @@ public enum StartSceneWorkResult
     Conflict
 }
 
-public sealed class StartSceneWorkHandler
+public sealed class StartSceneWorkHandler(
+    ISceneRepository scenes)
 {
-    private readonly ISceneRepository _scenes;
-
-    public StartSceneWorkHandler(ISceneRepository scenes)
-    {
-        _scenes = scenes;
-    }
-
     public async Task<StartSceneWorkResult> HandleAsync(
         int sceneId,
         string visualizerId,
         CancellationToken cancellationToken)
     {
-        var scene = await _scenes.GetAssignedSceneAsync(
+        var scene = await scenes.GetAssignedSceneAsync(
             sceneId, visualizerId, cancellationToken);
 
         if (scene is null)
@@ -38,7 +32,7 @@ public sealed class StartSceneWorkHandler
 
         scene.StartWork();
 
-        var saved = await _scenes.TryStartWorkAsync(
+        var saved = await scenes.TryStartWorkAsync(
             scene, visualizerId, cancellationToken);
 
         return saved

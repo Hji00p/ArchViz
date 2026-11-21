@@ -15,9 +15,8 @@ public interface IOrderRepository
         int id,
         CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<Order>> GetAllAsync(
-        CancellationToken cancellationToken);
 
+    /// <summary>Saves a claim only if the persisted order is still unassigned and submitted.</summary>
     Task<bool> TrySaveClaimAsync(
     Order order,
         CancellationToken cancellationToken);
@@ -28,4 +27,12 @@ public interface IOrderRepository
 
     Task<IReadOnlyList<Order>> GetUnassignedAsync(
     CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Loads a tracked order and locks its row until the current transaction ends.
+    /// Always lock the order before its scenes to keep the lock order consistent.
+    /// </summary>
+    Task<Order?> GetForUpdateAsync(
+        int id,
+        CancellationToken cancellationToken);
 }

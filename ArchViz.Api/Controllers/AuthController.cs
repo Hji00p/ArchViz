@@ -1,4 +1,3 @@
-﻿using ArchViz.Api.Contracts.Auth;
 using ArchViz.Application.Auth;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -8,23 +7,14 @@ namespace ArchViz.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController : ControllerBase
-{
-    private readonly IRegistrationService _registration;
-    private readonly ILoginService _login;
-
-    public AuthController(
+public class AuthController(
     IRegistrationService registration,
-    ILoginService login)
-    {
-        _registration = registration;
-        _login = login;
-    }
-
+    ILoginService login) : ControllerBase
+{
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest request)
     {
-        var result = await _registration.RegisterAsync(
+        var result = await registration.RegisterAsync(
             request.Email,
             request.Password);
 
@@ -39,7 +29,7 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest request)
     {
-        var token = await _login.LoginAsync(
+        var token = await login.LoginAsync(
             request.Email,
             request.Password);
 

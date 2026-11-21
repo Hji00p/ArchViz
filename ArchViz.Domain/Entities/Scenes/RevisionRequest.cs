@@ -1,3 +1,5 @@
+using ArchViz.Domain.Common;
+
 namespace ArchViz.Domain.Scenes;
 
 public enum RevisionClassification
@@ -36,7 +38,7 @@ public sealed class RevisionRequest
     {
         if (IsInternal || Classification is not null)
         {
-            throw new InvalidOperationException("The request cannot be classified.");
+            throw new DomainException("The request cannot be classified.");
         }
 
         Classification = classification;

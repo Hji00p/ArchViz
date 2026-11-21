@@ -2,15 +2,9 @@ using ArchViz.Domain.Orders;
 
 namespace ArchViz.Application.Orders;
 
-public sealed class SubmitOrderHandler
+public sealed class SubmitOrderHandler(
+    IOrderRepository orders)
 {
-    private readonly IOrderRepository _orders;
-
-    public SubmitOrderHandler(IOrderRepository orders)
-    {
-        _orders = orders;
-    }
-
     public async Task<int> HandleAsync(
         string title,
         string description,
@@ -19,6 +13,6 @@ public sealed class SubmitOrderHandler
     {
         var order = new Order(title, description, clientId);
 
-        return await _orders.AddAsync(order, cancellationToken);
+        return await orders.AddAsync(order, cancellationToken);
     }
 }

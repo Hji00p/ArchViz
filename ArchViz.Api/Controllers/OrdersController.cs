@@ -1,43 +1,22 @@
-using ArchViz.Api.Contracts.Orders;
 using ArchViz.Application.Orders;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 
-
 namespace ArchViz.Api.Controllers;
 
 [ApiController]
 [Route("api/orders")]
-public class OrdersController : ControllerBase
-{
-    private readonly SubmitOrderHandler _handler;
-    private readonly GetOrderByIdHandler _getOrderById;
-    private readonly GetOrdersHandler _getOrders;
-    private readonly GetOrderQueueHandler _getOrderQueue;
-    private readonly ClaimOrderHandler _claimOrder;
-    private readonly GetManagedOrdersHandler _getManagedOrders;
-    private readonly GetManagedOrderByIdHandler _getManagedOrderById;
-
-    public OrdersController(
-    SubmitOrderHandler handler,
+public class OrdersController(
+    SubmitOrderHandler submitOrder,
     GetOrderByIdHandler getOrderById,
     GetOrdersHandler getOrders,
     GetOrderQueueHandler getOrderQueue,
     ClaimOrderHandler claimOrder,
     GetManagedOrdersHandler getManagedOrders,
-    GetManagedOrderByIdHandler getManagedOrderById)
-    {
-        _handler = handler;
-        _getOrderById = getOrderById;
-        _getOrders = getOrders;
-        _getOrderQueue = getOrderQueue;
-        _claimOrder = claimOrder;
-        _getManagedOrders = getManagedOrders;
-        _getManagedOrderById = getManagedOrderById;
-    }
-
+    GetManagedOrderByIdHandler getManagedOrderById) : ControllerBase
+{
     [Authorize(Roles = "Client")]
     [HttpPost]
     public async Task<IActionResult> Submit(
@@ -51,7 +30,7 @@ public class OrdersController : ControllerBase
             return Unauthorized();
         }
 
-        var orderId = await _handler.HandleAsync(
+        var orderId = await submitOrder.HandleAsync(
             request.Title,
             request.Description,
             clientId,
@@ -76,7 +55,7 @@ public class OrdersController : ControllerBase
             return Unauthorized();
         }
 
-        var order = await _getOrderById.HandleAsync(
+        var order = await getOrderById.HandleAsync(
             id,
             clientId,
             cancellationToken);
@@ -101,7 +80,7 @@ public class OrdersController : ControllerBase
             return Unauthorized();
         }
 
-        var orders = await _getOrders.HandleAsync(
+        var orders = await getOrders.HandleAsync(
             clientId,
             cancellationToken);
 
@@ -113,7 +92,7 @@ public class OrdersController : ControllerBase
     public async Task<IActionResult> GetQueue(
     CancellationToken cancellationToken)
     {
-        var orders = await _getOrderQueue.HandleAsync(cancellationToken);
+        var orders = await getOrderQueue.HandleAsync(cancellationToken);
 
         return Ok(orders);
     }
@@ -131,7 +110,7 @@ public class OrdersController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _claimOrder.HandleAsync(
+        var result = await claimOrder.HandleAsync(
             id,
             managerId,
             cancellationToken);
@@ -161,7 +140,7 @@ public class OrdersController : ControllerBase
             return Unauthorized();
         }
 
-        var orders = await _getManagedOrders.HandleAsync(
+        var orders = await getManagedOrders.HandleAsync(
             managerId,
             cancellationToken);
 
@@ -181,7 +160,7 @@ public class OrdersController : ControllerBase
             return Unauthorized();
         }
 
-        var order = await _getManagedOrderById.HandleAsync(
+        var order = await getManagedOrderById.HandleAsync(
             id,
             managerId,
             cancellationToken);

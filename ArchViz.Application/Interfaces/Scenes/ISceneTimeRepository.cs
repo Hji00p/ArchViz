@@ -1,30 +1,21 @@
+using ArchViz.Domain.Scenes;
+
 namespace ArchViz.Application.Scenes;
-
-public record TimeEntryInput(DateOnly WorkDate, decimal Hours, string Description);
-public record TimeEntryResponse(
-    int Id, string UserId, DateOnly WorkDate, decimal Hours, string Description);
-public record SceneTimeSummary(
-    decimal? ApprovedHours, decimal ActualHours, bool IsOverPlan,
-    IReadOnlyList<TimeEntryResponse> Entries);
-
-public enum TimeEntryStatus
-{
-    Success,
-    NotFound,
-    InvalidState
-}
-
-public record TimeEntryResult(TimeEntryStatus Status, TimeEntryResponse? Entry = null);
 
 public interface ISceneTimeRepository
 {
-    Task<TimeEntryResult> SaveAsync(
-        int sceneId, int? entryId, string userId, TimeEntryInput input,
-        CancellationToken cancellationToken);
+    /// <summary>Returns the tracked entry of this user so that edits are saved.</summary>
+    Task<TimeEntry?> GetOwnEntryAsync(
+        int sceneId, int entryId, string userId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<TimeEntryResponse>?> GetOwnAsync(
-        int sceneId, string userId, CancellationToken cancellationToken);
+    void Add(TimeEntry entry);
 
-    Task<SceneTimeSummary?> GetSummaryAsync(
-        int orderId, int sceneId, string managerId, CancellationToken cancellationToken);
+    void AddChange(TimeEntryChange change);
+
+    /// <summary>Lists entries of the scene, or only one user's entries when userId is set.</summary>
+    Task<IReadOnlyList<TimeEntryResponse>> ListAsync(
+        int sceneId, string? userId, CancellationToken cancellationToken);
+
+    /// <summary>Hours of the latest plan approval for any requirements version of the scene.</summary>
+    Task<decimal?> GetApprovedHoursAsync(int sceneId, CancellationToken cancellationToken);
 }

@@ -1,21 +1,16 @@
+using ArchViz.Application.Mappers;
 
 namespace ArchViz.Application.Orders;
 
-public sealed class GetManagedOrderByIdHandler
+public sealed class GetManagedOrderByIdHandler(
+    IOrderRepository orders)
 {
-    private readonly IOrderRepository _orders;
-
-    public GetManagedOrderByIdHandler(IOrderRepository orders)
-    {
-        _orders = orders;
-    }
-
     public async Task<OrderResponse?> HandleAsync(
         int orderId,
         string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdAsync(
+        var order = await orders.GetByIdAsync(
             orderId,
             cancellationToken);
 
@@ -24,10 +19,6 @@ public sealed class GetManagedOrderByIdHandler
             return null;
         }
 
-        return new OrderResponse(
-            order.Id,
-            order.Title,
-            order.Description,
-            order.Status.ToString());
+        return OrderMapper.ToResponse(order);
     }
 }

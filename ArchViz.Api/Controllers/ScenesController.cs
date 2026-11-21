@@ -1,38 +1,21 @@
 using System.Security.Claims;
-using ArchViz.Api.Contracts.Scenes;
 using ArchViz.Application.Estimation;
 using ArchViz.Application.Scenes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 
 namespace ArchViz.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = "Manager")]
 [Route("api/orders/{orderId:int}/scenes")]
-public class ScenesController : ControllerBase
-{
-    private readonly CreateSceneHandler _createScene;
-    private readonly GetOrderScenesHandler _getOrderScenes;
-    private readonly AssignVisualizerHandler _assignVisualizer;
-    private readonly AddSceneRequirementsHandler _addRequirements;
-    private readonly GetSceneAssessmentHandler _getSceneAssessment;
-
-    public ScenesController(
+public class ScenesController(
     CreateSceneHandler createScene,
     GetOrderScenesHandler getOrderScenes,
     AssignVisualizerHandler assignVisualizer,
     AddSceneRequirementsHandler addRequirements,
-    GetSceneAssessmentHandler getSceneAssessment)
-    {
-        _createScene = createScene;
-        _getOrderScenes = getOrderScenes;
-        _assignVisualizer = assignVisualizer;
-        _addRequirements = addRequirements;
-        _getSceneAssessment = getSceneAssessment;
-    }
-
+    GetSceneAssessmentHandler getSceneAssessment) : ControllerBase
+{
     [HttpPost]
     public async Task<IActionResult> Create(
         int orderId,
@@ -47,7 +30,7 @@ public class ScenesController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _createScene.HandleAsync(
+        var result = await createScene.HandleAsync(
             orderId,
             request.Name,
             managerId,
@@ -84,7 +67,7 @@ public class ScenesController : ControllerBase
             return Unauthorized();
         }
 
-        var scenes = await _getOrderScenes.HandleAsync(
+        var scenes = await getOrderScenes.HandleAsync(
             orderId,
             managerId,
             cancellationToken);
@@ -112,7 +95,7 @@ public class ScenesController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _assignVisualizer.HandleAsync(
+        var result = await assignVisualizer.HandleAsync(
             orderId,
             sceneId,
             request.VisualizerId,
@@ -162,7 +145,7 @@ public class ScenesController : ControllerBase
             return Unauthorized();
         }
 
-        var result = await _addRequirements.HandleAsync(
+        var result = await addRequirements.HandleAsync(
             orderId,
             sceneId,
             request.Requirements,
@@ -209,7 +192,7 @@ public class ScenesController : ControllerBase
             return Unauthorized();
         }
 
-        var assessment = await _getSceneAssessment.HandleAsync(
+        var assessment = await getSceneAssessment.HandleAsync(
             orderId, sceneId, managerId, cancellationToken);
 
         if (assessment is null)

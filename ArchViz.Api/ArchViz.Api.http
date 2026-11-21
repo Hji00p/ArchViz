@@ -1,6 +1,6 @@
 @ArchViz.Api_HostAddress = http://localhost:5233
 
-GET {{ArchViz.Api_HostAddress}}/weatherforecast/
+GET {{ArchViz.Api_HostAddress}}/swagger/v1/swagger.json
 Accept: application/json
 
 ###

@@ -5,20 +5,14 @@ using Npgsql;
 
 namespace ArchViz.Infrastructure.Persistence;
 
-public sealed class EstimationRepository : IEstimationRepository
+public sealed class EstimationRepository(
+    ArchVizDbContext db) : IEstimationRepository
 {
-    private readonly ArchVizDbContext _db;
-
-    public EstimationRepository(ArchVizDbContext db)
-    {
-        _db = db;
-    }
-
     public Task<MLModelVersion?> GetModelVersionAsync(
         string version,
         CancellationToken cancellationToken)
     {
-        return _db.MLModelVersions
+        return db.MLModelVersions
             .AsNoTracking()
             .SingleOrDefaultAsync(
                 model => model.Version == version,
@@ -30,7 +24,7 @@ public sealed class EstimationRepository : IEstimationRepository
     int modelVersionId,
     CancellationToken cancellationToken)
     {
-        return _db.MLPredictions
+        return db.MLPredictions
             .AsNoTracking()
             .SingleOrDefaultAsync(
                 prediction =>
@@ -43,11 +37,11 @@ public sealed class EstimationRepository : IEstimationRepository
     MLPrediction prediction,
     CancellationToken cancellationToken)
     {
-        _db.MLPredictions.Add(prediction);
+        db.MLPredictions.Add(prediction);
 
         try
         {
-            await _db.SaveChangesAsync(cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
             return prediction;
         }
         catch (DbUpdateException exception)
@@ -56,7 +50,7 @@ public sealed class EstimationRepository : IEstimationRepository
                   postgres.ConstraintName ==
                       "IX_MLPredictions_AssessmentId_ModelVersionId")
         {
-            _db.Entry(prediction).State = EntityState.Detached;
+            db.Entry(prediction).State = EntityState.Detached;
 
             var existing = await GetPredictionAsync(
                 prediction.AssessmentId,
@@ -76,7 +70,7 @@ public sealed class EstimationRepository : IEstimationRepository
     int predictionId,
     CancellationToken cancellationToken)
     {
-        return _db.MLPredictions
+        return db.MLPredictions
             .AsNoTracking()
             .SingleOrDefaultAsync(
                 prediction => prediction.Id == predictionId,

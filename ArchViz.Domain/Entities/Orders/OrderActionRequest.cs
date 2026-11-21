@@ -1,3 +1,5 @@
+using ArchViz.Domain.Common;
+
 namespace ArchViz.Domain.Orders;
 
 public enum OrderActionKind { Transfer, Cancellation }
@@ -33,7 +35,7 @@ public sealed class OrderActionRequest
     {
         if (Status != OrderActionStatus.Pending)
         {
-            throw new InvalidOperationException("This request has already been decided.");
+            throw new DomainException("This request has already been decided.");
         }
 
         Status = accept ? OrderActionStatus.Accepted : OrderActionStatus.Rejected;

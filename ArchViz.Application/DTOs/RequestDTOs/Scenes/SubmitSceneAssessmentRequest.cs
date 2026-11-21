@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace ArchViz.Api.Contracts.Scenes;
+namespace ArchViz.Application.Scenes;
 
 public record SubmitSceneAssessmentRequest(
     [Range(1, int.MaxValue)] int RequirementsRevisionId,

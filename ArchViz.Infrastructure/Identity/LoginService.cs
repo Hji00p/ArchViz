@@ -3,34 +3,23 @@ using Microsoft.AspNetCore.Identity;
 
 namespace ArchViz.Infrastructure.Identity;
 
-public sealed class LoginService : ILoginService
+public sealed class LoginService(
+    UserManager<AppUser> users,
+    SignInManager<AppUser> signIn,
+    IAccessTokenService tokens) : ILoginService
 {
-    private readonly UserManager<AppUser> _users;
-    private readonly SignInManager<AppUser> _signIn;
-    private readonly IAccessTokenService _tokens;
-
-    public LoginService(
-        UserManager<AppUser> users,
-        SignInManager<AppUser> signIn,
-        IAccessTokenService tokens)
-    {
-        _users = users;
-        _signIn = signIn;
-        _tokens = tokens;
-    }
-
     public async Task<AccessToken?> LoginAsync(
         string email,
         string password)
     {
-        var user = await _users.FindByEmailAsync(email.Trim());
+        var user = await users.FindByEmailAsync(email.Trim());
 
         if (user is null)
         {
             return null;
         }
 
-        var result = await _signIn.CheckPasswordSignInAsync(
+        var result = await signIn.CheckPasswordSignInAsync(
             user,
             password,
             lockoutOnFailure: true);
@@ -40,9 +29,9 @@ public sealed class LoginService : ILoginService
             return null;
         }
 
-        var roles = await _users.GetRolesAsync(user);
+        var roles = await users.GetRolesAsync(user);
 
-        return _tokens.Create(
+        return tokens.Create(
             user.Id,
             user.Email!,
             roles.ToArray());

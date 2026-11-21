@@ -4,19 +4,10 @@ using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
-public sealed class AddSceneRequirementsHandler
+public sealed class AddSceneRequirementsHandler(
+    IOrderRepository orders,
+    ISceneRepository scenes)
 {
-    private readonly IOrderRepository _orders;
-    private readonly ISceneRepository _scenes;
-
-    public AddSceneRequirementsHandler(
-        IOrderRepository orders,
-        ISceneRepository scenes)
-    {
-        _orders = orders;
-        _scenes = scenes;
-    }
-
     public async Task<AddSceneRequirementsResult> HandleAsync(
         int orderId,
         int sceneId,
@@ -24,7 +15,7 @@ public sealed class AddSceneRequirementsHandler
         string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdAsync(
+        var order = await orders.GetByIdAsync(
             orderId, cancellationToken);
 
         if (order is null || order.ManagerId != managerId)
@@ -32,7 +23,7 @@ public sealed class AddSceneRequirementsHandler
             return new(AddSceneRequirementsStatus.NotFound);
         }
 
-        var scene = await _scenes.GetByIdAsync(
+        var scene = await scenes.GetByIdAsync(
             sceneId, cancellationToken);
 
         if (scene is null || scene.OrderId != orderId)
@@ -46,7 +37,7 @@ public sealed class AddSceneRequirementsHandler
             return new(AddSceneRequirementsStatus.InvalidState);
         }
 
-        var latest = await _scenes.GetLatestRequirementsAsync(
+        var latest = await scenes.GetLatestRequirementsAsync(
             sceneId, cancellationToken);
 
         var versionNumber = (latest?.VersionNumber ?? 0) + 1;
@@ -57,7 +48,7 @@ public sealed class AddSceneRequirementsHandler
             requirements,
             managerId);
 
-        var revisionId = await _scenes.AddRequirementsRevisionAsync(
+        var revisionId = await scenes.AddRequirementsRevisionAsync(
             revision, cancellationToken);
 
         if (revisionId is null)

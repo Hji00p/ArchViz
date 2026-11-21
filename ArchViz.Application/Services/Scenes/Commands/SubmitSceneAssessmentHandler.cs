@@ -2,22 +2,16 @@
 
 namespace ArchViz.Application.Scenes;
 
-public sealed class SubmitSceneAssessmentHandler
+public sealed class SubmitSceneAssessmentHandler(
+    ISceneRepository scenes)
 {
-    private readonly ISceneRepository _scenes;
-
-    public SubmitSceneAssessmentHandler(ISceneRepository scenes)
-    {
-        _scenes = scenes;
-    }
-
     public async Task<SubmitSceneAssessmentResult> HandleAsync(
         int sceneId,
         string visualizerId,
         SubmitSceneAssessmentInput input,
         CancellationToken cancellationToken)
     {
-        var revision = await _scenes.GetLatestAssignedRequirementsAsync(
+        var revision = await scenes.GetLatestAssignedRequirementsAsync(
             sceneId, visualizerId, cancellationToken);
 
         if (revision is null)
@@ -30,7 +24,7 @@ public sealed class SubmitSceneAssessmentHandler
             return new(SubmitSceneAssessmentStatus.Conflict);
         }
 
-        var scene = await _scenes.GetByIdAsync(
+        var scene = await scenes.GetByIdAsync(
             sceneId, cancellationToken);
 
         if (scene is null)
@@ -55,7 +49,7 @@ public sealed class SubmitSceneAssessmentHandler
 
         scene.SubmitAssessment();
 
-        var assessmentId = await _scenes.TrySubmitAssessmentAsync(
+        var assessmentId = await scenes.TrySubmitAssessmentAsync(
             scene, assessment, cancellationToken);
 
         return assessmentId is null

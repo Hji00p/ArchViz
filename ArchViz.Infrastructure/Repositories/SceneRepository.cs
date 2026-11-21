@@ -7,22 +7,16 @@ using ArchViz.Domain.Orders;
 
 namespace ArchViz.Infrastructure.Persistence;
 
-public sealed class SceneRepository : ISceneRepository
+public sealed class SceneRepository(
+    ArchVizDbContext db) : ISceneRepository
 {
-    private readonly ArchVizDbContext _db;
-
-    public SceneRepository(ArchVizDbContext db)
-    {
-        _db = db;
-    }
-
     public async Task<int?> AddAsync(
         Scene scene,
         string managerId,
         CancellationToken cancellationToken)
     {
         await using var transaction =
-            await _db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.BeginTransactionAsync(cancellationToken);
         var order = await LockOrderAsync(scene.OrderId, cancellationToken);
 
         if (order is null || order.ManagerId != managerId ||
@@ -31,8 +25,8 @@ public sealed class SceneRepository : ISceneRepository
             return null;
         }
 
-        _db.Scenes.Add(scene);
-        await _db.SaveChangesAsync(cancellationToken);
+        db.Scenes.Add(scene);
+        await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         return scene.Id;
@@ -42,7 +36,7 @@ public sealed class SceneRepository : ISceneRepository
     int orderId,
     CancellationToken cancellationToken)
     {
-        return await _db.Scenes
+        return await db.Scenes
             .AsNoTracking()
             .Where(scene => scene.OrderId == orderId)
             .OrderBy(scene => scene.Id)
@@ -55,17 +49,17 @@ public sealed class SceneRepository : ISceneRepository
         CancellationToken cancellationToken)
     {
         await using var transaction =
-            await _db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.BeginTransactionAsync(cancellationToken);
         if (!await CanPlanSceneAsync(assignment.SceneId, managerId, cancellationToken))
         {
             return null;
         }
 
-        _db.SceneAssignments.Add(assignment);
+        db.SceneAssignments.Add(assignment);
 
         try
         {
-            await _db.SaveChangesAsync(cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
             return assignment.Id;
@@ -75,7 +69,7 @@ public sealed class SceneRepository : ISceneRepository
                   postgres.SqlState == PostgresErrorCodes.UniqueViolation &&
                   postgres.ConstraintName == "IX_SceneAssignments_SceneId")
         {
-            _db.Entry(assignment).State = EntityState.Detached;
+            db.Entry(assignment).State = EntityState.Detached;
 
             return null;
         }
@@ -85,7 +79,7 @@ public sealed class SceneRepository : ISceneRepository
     int id,
     CancellationToken cancellationToken)
     {
-        return _db.Scenes
+        return db.Scenes
             .AsNoTracking()
             .FirstOrDefaultAsync(
                 scene => scene.Id == id,
@@ -96,7 +90,7 @@ public sealed class SceneRepository : ISceneRepository
         int sceneId,
         CancellationToken cancellationToken)
     {
-        return _db.SceneAssignments
+        return db.SceneAssignments
             .AnyAsync(
                 assignment =>
                     assignment.SceneId == sceneId &&
@@ -108,9 +102,9 @@ public sealed class SceneRepository : ISceneRepository
     string visualizerId,
     CancellationToken cancellationToken)
     {
-        return await _db.Scenes
+        return await db.Scenes
             .AsNoTracking()
-            .Where(scene => _db.SceneAssignments.Any(assignment =>
+            .Where(scene => db.SceneAssignments.Any(assignment =>
                 assignment.SceneId == scene.Id &&
                 assignment.VisualizerId == visualizerId &&
                 assignment.EndedAt == null))
@@ -123,17 +117,17 @@ public sealed class SceneRepository : ISceneRepository
     CancellationToken cancellationToken)
     {
         await using var transaction =
-            await _db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.BeginTransactionAsync(cancellationToken);
         if (!await CanPlanSceneAsync(revision.SceneId, revision.CreatedById, cancellationToken))
         {
             return null;
         }
 
-        _db.SceneRequirementsRevisions.Add(revision);
+        db.SceneRequirementsRevisions.Add(revision);
 
         try
         {
-            await _db.SaveChangesAsync(cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
 
             await transaction.CommitAsync(cancellationToken);
             return revision.Id;
@@ -144,7 +138,7 @@ public sealed class SceneRepository : ISceneRepository
                   postgres.ConstraintName ==
                       "IX_SceneRequirementsRevisions_SceneId_VersionNumber")
         {
-            _db.Entry(revision).State = EntityState.Detached;
+            db.Entry(revision).State = EntityState.Detached;
 
             return null;
         }
@@ -154,7 +148,7 @@ public sealed class SceneRepository : ISceneRepository
         int sceneId,
         CancellationToken cancellationToken)
     {
-        return _db.SceneRequirementsRevisions
+        return db.SceneRequirementsRevisions
             .AsNoTracking()
             .Where(revision => revision.SceneId == sceneId)
             .OrderByDescending(revision => revision.VersionNumber)
@@ -166,11 +160,11 @@ public sealed class SceneRepository : ISceneRepository
     string visualizerId,
     CancellationToken cancellationToken)
     {
-        return _db.SceneRequirementsRevisions
+        return db.SceneRequirementsRevisions
             .AsNoTracking()
             .Where(revision =>
                 revision.SceneId == sceneId &&
-                _db.SceneAssignments.Any(assignment =>
+                db.SceneAssignments.Any(assignment =>
                     assignment.SceneId == revision.SceneId &&
                     assignment.VisualizerId == visualizerId &&
                     assignment.EndedAt == null))
@@ -184,7 +178,7 @@ public sealed class SceneRepository : ISceneRepository
     CancellationToken cancellationToken)
     {
         await using var transaction =
-            await _db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.BeginTransactionAsync(cancellationToken);
 
         var order = await LockOrderAsync(scene.OrderId, cancellationToken);
         if (!IsActive(order))
@@ -192,15 +186,15 @@ public sealed class SceneRepository : ISceneRepository
             return null;
         }
 
-        var updatedRows = await _db.Scenes
+        var updatedRows = await db.Scenes
             .Where(savedScene =>
                 savedScene.Id == scene.Id &&
                 savedScene.Status == SceneStatus.AwaitingAssessment &&
-                _db.SceneAssignments.Any(assignment =>
+                db.SceneAssignments.Any(assignment =>
                     assignment.SceneId == savedScene.Id &&
                     assignment.VisualizerId == assessment.AssessedById &&
                     assignment.EndedAt == null) &&
-                _db.SceneRequirementsRevisions
+                db.SceneRequirementsRevisions
                     .Where(revision => revision.SceneId == savedScene.Id)
                     .OrderByDescending(revision => revision.VersionNumber)
                     .Select(revision => revision.Id)
@@ -216,8 +210,8 @@ public sealed class SceneRepository : ISceneRepository
             return null;
         }
 
-        _db.Set<SceneAssessment>().Add(assessment);
-        await _db.SaveChangesAsync(cancellationToken);
+        db.Set<SceneAssessment>().Add(assessment);
+        await db.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
 
@@ -228,7 +222,7 @@ public sealed class SceneRepository : ISceneRepository
     int requirementsRevisionId,
     CancellationToken cancellationToken)
     {
-        return _db.Set<SceneAssessment>()
+        return db.Set<SceneAssessment>()
             .AsNoTracking()
             .Where(assessment =>
                 assessment.RequirementsRevisionId == requirementsRevisionId)
@@ -242,7 +236,7 @@ public sealed class SceneRepository : ISceneRepository
     CancellationToken cancellationToken)
     {
         await using var transaction =
-            await _db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.BeginTransactionAsync(cancellationToken);
 
         var order = await LockOrderAsync(scene.OrderId, cancellationToken);
         if (order is null || order.ManagerId != approval.ApprovedById ||
@@ -251,7 +245,7 @@ public sealed class SceneRepository : ISceneRepository
             return null;
         }
 
-        var updatedRows = await _db.Scenes
+        var updatedRows = await db.Scenes
             .Where(savedScene =>
                 savedScene.Id == scene.Id &&
                 savedScene.Status == SceneStatus.AwaitingPlanApproval)
@@ -266,8 +260,8 @@ public sealed class SceneRepository : ISceneRepository
             return null;
         }
 
-        _db.Set<ScenePlanApproval>().Add(approval);
-        await _db.SaveChangesAsync(cancellationToken);
+        db.Set<ScenePlanApproval>().Add(approval);
+        await db.SaveChangesAsync(cancellationToken);
 
         await transaction.CommitAsync(cancellationToken);
 
@@ -280,18 +274,18 @@ public sealed class SceneRepository : ISceneRepository
     CancellationToken cancellationToken)
     {
         await using var transaction =
-            await _db.Database.BeginTransactionAsync(cancellationToken);
+            await db.Database.BeginTransactionAsync(cancellationToken);
         var order = await LockOrderAsync(scene.OrderId, cancellationToken);
         if (!IsActive(order))
         {
             return false;
         }
 
-        var updatedRows = await _db.Scenes
+        var updatedRows = await db.Scenes
             .Where(savedScene =>
                 savedScene.Id == scene.Id &&
                 savedScene.Status == SceneStatus.Ready &&
-                _db.SceneAssignments.Any(assignment =>
+                db.SceneAssignments.Any(assignment =>
                     assignment.SceneId == savedScene.Id &&
                     assignment.VisualizerId == visualizerId &&
                     assignment.EndedAt == null))
@@ -308,7 +302,7 @@ public sealed class SceneRepository : ISceneRepository
     private async Task<bool> CanPlanSceneAsync(
         int sceneId, string managerId, CancellationToken cancellationToken)
     {
-        var orderId = await _db.Scenes.Where(scene => scene.Id == sceneId)
+        var orderId = await db.Scenes.Where(scene => scene.Id == sceneId)
             .Select(scene => (int?)scene.OrderId)
             .SingleOrDefaultAsync(cancellationToken);
 
@@ -320,14 +314,14 @@ public sealed class SceneRepository : ISceneRepository
         var order = await LockOrderAsync(orderId.Value, cancellationToken);
         return order is not null && order.ManagerId == managerId &&
             order.Status == OrderStatus.InPlanning &&
-            await _db.Scenes.AnyAsync(
+            await db.Scenes.AnyAsync(
                 scene => scene.Id == sceneId && scene.Status == SceneStatus.AwaitingAssessment,
                 cancellationToken);
     }
 
     private async Task<Order?> LockOrderAsync(int orderId, CancellationToken cancellationToken)
     {
-        var rows = await _db.Orders
+        var rows = await db.Orders
             .FromSqlInterpolated($"""SELECT * FROM "Orders" WHERE "Id" = {orderId} FOR UPDATE""")
             .AsNoTracking()
             .ToListAsync(cancellationToken);
@@ -343,14 +337,50 @@ public sealed class SceneRepository : ISceneRepository
     string visualizerId,
     CancellationToken cancellationToken)
     {
-        return _db.Scenes
+        return db.Scenes
             .AsNoTracking()
             .FirstOrDefaultAsync(
                 scene => scene.Id == sceneId &&
-                    _db.SceneAssignments.Any(assignment =>
+                    db.SceneAssignments.Any(assignment =>
                         assignment.SceneId == scene.Id &&
                         assignment.VisualizerId == visualizerId &&
                         assignment.EndedAt == null),
                 cancellationToken);
     }
+
+    public async Task<Scene?> GetForUpdateAsync(
+        int orderId,
+        int sceneId,
+        CancellationToken cancellationToken)
+    {
+        var rows = await db.Scenes
+            .FromSqlInterpolated($"""SELECT * FROM "Scenes" WHERE "Id" = {sceneId} AND "OrderId" = {orderId} FOR UPDATE""")
+            .ToListAsync(cancellationToken);
+
+        return rows.SingleOrDefault();
+    }
+
+    public Task<int?> GetOrderIdAsync(
+        int sceneId,
+        CancellationToken cancellationToken)
+    {
+        return db.Scenes
+            .Where(scene => scene.Id == sceneId)
+            .Select(scene => (int?)scene.OrderId)
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<int> GetNextRequirementsVersionAsync(
+        int sceneId,
+        CancellationToken cancellationToken)
+    {
+        var last = await db.SceneRequirementsRevisions
+            .Where(revision => revision.SceneId == sceneId)
+            .MaxAsync(revision => (int?)revision.VersionNumber, cancellationToken);
+
+        return (last ?? 0) + 1;
+    }
+
+    public void AddRequirementsRevision(SceneRequirementsRevision revision) =>
+        db.SceneRequirementsRevisions.Add(revision);
 }

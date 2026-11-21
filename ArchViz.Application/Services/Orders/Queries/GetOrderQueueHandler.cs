@@ -1,21 +1,14 @@
-
 namespace ArchViz.Application.Orders;
 
-public sealed class GetOrderQueueHandler
+public sealed class GetOrderQueueHandler(
+    IOrderRepository orders)
 {
-    private readonly IOrderRepository _orders;
-
-    public GetOrderQueueHandler(IOrderRepository orders)
-    {
-        _orders = orders;
-    }
-
     public async Task<IReadOnlyList<OrderQueueItemResponse>> HandleAsync(
         CancellationToken cancellationToken)
     {
-        var orders = await _orders.GetUnassignedAsync(cancellationToken);
+        var queue = await orders.GetUnassignedAsync(cancellationToken);
 
-        return orders
+        return queue
             .Select(order => new OrderQueueItemResponse(
                 order.Id,
                 order.Title,

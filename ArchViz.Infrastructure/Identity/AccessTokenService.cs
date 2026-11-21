@@ -6,33 +6,27 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace ArchViz.Infrastructure.Identity;
 
-public sealed class AccessTokenService : IAccessTokenService
+public sealed class AccessTokenService(
+    IConfiguration configuration) : IAccessTokenService
 {
-    private readonly IConfiguration _configuration;
-
-    public AccessTokenService(IConfiguration configuration)
-    {
-        _configuration = configuration;
-    }
-
     public AccessToken Create(
         string userId,
         string email,
         IReadOnlyCollection<string> roles)
     {
-        var key = _configuration["Jwt:Key"]
+        var key = configuration["Jwt:Key"]
             ?? throw new InvalidOperationException(
                 "JWT signing key is missing.");
 
-        var issuer = _configuration["Jwt:Issuer"]
+        var issuer = configuration["Jwt:Issuer"]
             ?? throw new InvalidOperationException(
                 "JWT issuer is missing.");
 
-        var audience = _configuration["Jwt:Audience"]
+        var audience = configuration["Jwt:Audience"]
             ?? throw new InvalidOperationException(
                 "JWT audience is missing.");
 
-        var minutes = _configuration.GetValue<int>("Jwt:AccessTokenMinutes");
+        var minutes = configuration.GetValue<int>("Jwt:AccessTokenMinutes");
 
         if (minutes <= 0)
         {

@@ -6,22 +6,11 @@ using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Estimation;
 
-public sealed class ApproveScenePlanHandler
+public sealed class ApproveScenePlanHandler(
+    IOrderRepository orders,
+    ISceneRepository scenes,
+    IEstimationRepository estimation)
 {
-    private readonly IOrderRepository _orders;
-    private readonly ISceneRepository _scenes;
-    private readonly IEstimationRepository _estimation;
-
-    public ApproveScenePlanHandler(
-        IOrderRepository orders,
-        ISceneRepository scenes,
-        IEstimationRepository estimation)
-    {
-        _orders = orders;
-        _scenes = scenes;
-        _estimation = estimation;
-    }
-
     public async Task<ApproveScenePlanResult> HandleAsync(
         int orderId,
         int sceneId,
@@ -31,14 +20,14 @@ public sealed class ApproveScenePlanHandler
         string? adjustmentReason,
         CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdAsync(orderId, cancellationToken);
+        var order = await orders.GetByIdAsync(orderId, cancellationToken);
 
         if (order is null || order.ManagerId != managerId)
         {
             return new(ApproveScenePlanStatus.NotFound);
         }
 
-        var scene = await _scenes.GetByIdAsync(sceneId, cancellationToken);
+        var scene = await scenes.GetByIdAsync(sceneId, cancellationToken);
 
         if (scene is null || scene.OrderId != orderId)
         {
@@ -51,7 +40,7 @@ public sealed class ApproveScenePlanHandler
             return new(ApproveScenePlanStatus.InvalidState);
         }
 
-        var revision = await _scenes.GetLatestRequirementsAsync(
+        var revision = await scenes.GetLatestRequirementsAsync(
             sceneId, cancellationToken);
 
         if (revision is null)
@@ -59,10 +48,10 @@ public sealed class ApproveScenePlanHandler
             return new(ApproveScenePlanStatus.NotFound);
         }
 
-        var assessment = await _scenes.GetLatestAssessmentAsync(
+        var assessment = await scenes.GetLatestAssessmentAsync(
             revision.Id, cancellationToken);
 
-        var prediction = await _estimation.GetPredictionByIdAsync(
+        var prediction = await estimation.GetPredictionByIdAsync(
             predictionId, cancellationToken);
 
         if (assessment is null ||
@@ -88,7 +77,7 @@ public sealed class ApproveScenePlanHandler
 
         scene.ApprovePlan();
 
-        var approvalId = await _scenes.TryApprovePlanAsync(
+        var approvalId = await scenes.TryApprovePlanAsync(
             scene, approval, cancellationToken);
 
         return approvalId is null

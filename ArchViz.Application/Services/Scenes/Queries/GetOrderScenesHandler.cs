@@ -2,25 +2,16 @@
 
 namespace ArchViz.Application.Scenes;
 
-public sealed class GetOrderScenesHandler
+public sealed class GetOrderScenesHandler(
+    IOrderRepository orders,
+    ISceneQueries scenes)
 {
-    private readonly IOrderRepository _orders;
-    private readonly ISceneRepository _scenes;
-
-    public GetOrderScenesHandler(
-        IOrderRepository orders,
-        ISceneRepository scenes)
-    {
-        _orders = orders;
-        _scenes = scenes;
-    }
-
     public async Task<IReadOnlyList<SceneResponse>?> HandleAsync(
         int orderId,
         string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdAsync(
+        var order = await orders.GetByIdAsync(
             orderId,
             cancellationToken);
 
@@ -29,11 +20,11 @@ public sealed class GetOrderScenesHandler
             return null;
         }
 
-        var scenes = await _scenes.GetByOrderIdAsync(
+        var orderScenes = await scenes.GetByOrderIdAsync(
             orderId,
             cancellationToken);
 
-        return scenes
+        return orderScenes
             .Select(scene => new SceneResponse(
                 scene.Id,
                 scene.OrderId,

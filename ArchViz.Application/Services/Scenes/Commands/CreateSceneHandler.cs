@@ -4,26 +4,17 @@ using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
-public sealed class CreateSceneHandler
+public sealed class CreateSceneHandler(
+    IOrderRepository orders,
+    ISceneRepository scenes)
 {
-    private readonly IOrderRepository _orders;
-    private readonly ISceneRepository _scenes;
-
-    public CreateSceneHandler(
-        IOrderRepository orders,
-        ISceneRepository scenes)
-    {
-        _orders = orders;
-        _scenes = scenes;
-    }
-
     public async Task<CreateSceneResult> HandleAsync(
         int orderId,
         string name,
         string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdAsync(
+        var order = await orders.GetByIdAsync(
             orderId,
             cancellationToken);
 
@@ -41,7 +32,7 @@ public sealed class CreateSceneHandler
 
         var scene = new Scene(orderId, name);
 
-        var sceneId = await _scenes.AddAsync(
+        var sceneId = await scenes.AddAsync(
             scene,
             managerId,
             cancellationToken);

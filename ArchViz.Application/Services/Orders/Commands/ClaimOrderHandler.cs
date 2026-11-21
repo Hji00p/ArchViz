@@ -2,21 +2,15 @@ using ArchViz.Domain.Orders;
 
 namespace ArchViz.Application.Orders;
 
-public sealed class ClaimOrderHandler
+public sealed class ClaimOrderHandler(
+    IOrderRepository orders)
 {
-    private readonly IOrderRepository _orders;
-
-    public ClaimOrderHandler(IOrderRepository orders)
-    {
-        _orders = orders;
-    }
-
     public async Task<ClaimOrderResult> HandleAsync(
         int orderId,
         string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdAsync(
+        var order = await orders.GetByIdAsync(
             orderId,
             cancellationToken);
 
@@ -33,7 +27,7 @@ public sealed class ClaimOrderHandler
 
         order.Claim(managerId);
 
-        var saved = await _orders.TrySaveClaimAsync(
+        var saved = await orders.TrySaveClaimAsync(
             order,
             cancellationToken);
 

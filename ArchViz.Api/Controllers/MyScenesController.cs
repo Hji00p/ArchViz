@@ -2,30 +2,17 @@
 using ArchViz.Application.Scenes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using ArchViz.Api.Contracts.Scenes;
 
 namespace ArchViz.Api.Controllers;
 
 [ApiController]
 [Authorize(Roles = "Visualizer")]
 [Route("api/scenes/mine")]
-public class MyScenesController : ControllerBase
+public class MyScenesController(
+    GetMyScenesHandler getMyScenes,
+    GetMySceneRequirementsHandler getRequirements,
+    SubmitSceneAssessmentHandler submitAssessment) : ControllerBase
 {
-    private readonly GetMyScenesHandler _getMyScenes;
-    private readonly GetMySceneRequirementsHandler _getRequirements;
-    private readonly SubmitSceneAssessmentHandler _submitAssessment;
-
-
-    public MyScenesController(
-        GetMyScenesHandler getMyScenes,
-        GetMySceneRequirementsHandler getRequirements,
-        SubmitSceneAssessmentHandler submitAssessment)
-    {
-        _getMyScenes = getMyScenes;
-        _getRequirements = getRequirements;
-        _submitAssessment = submitAssessment;
-    }
-
     [HttpGet]
     public async Task<IActionResult> GetAll(
         CancellationToken cancellationToken)
@@ -38,7 +25,7 @@ public class MyScenesController : ControllerBase
             return Unauthorized();
         }
 
-        var scenes = await _getMyScenes.HandleAsync(
+        var scenes = await getMyScenes.HandleAsync(
             visualizerId,
             cancellationToken);
 
@@ -57,7 +44,7 @@ public class MyScenesController : ControllerBase
             return Unauthorized();
         }
 
-        var requirements = await _getRequirements.HandleAsync(
+        var requirements = await getRequirements.HandleAsync(
             sceneId,
             visualizerId,
             cancellationToken);
@@ -92,7 +79,7 @@ public class MyScenesController : ControllerBase
             request.LightingComplexity,
             request.PostProcessingComplexity);
 
-        var result = await _submitAssessment.HandleAsync(
+        var result = await submitAssessment.HandleAsync(
             sceneId, visualizerId, input, cancellationToken);
 
         return result.Status switch

@@ -1,3 +1,5 @@
+using ArchViz.Domain.Common;
+
 namespace ArchViz.Domain.Scenes;
 
 public sealed class Scene
@@ -41,7 +43,7 @@ public sealed class Scene
     {
         if (Status != SceneStatus.AwaitingAssessment)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "Only scenes awaiting assessment can be assessed.");
         }
 
@@ -52,7 +54,7 @@ public sealed class Scene
     {
         if (Status != SceneStatus.AwaitingPlanApproval)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "Only scenes awaiting plan approval can become ready.");
         }
 
@@ -80,7 +82,7 @@ public sealed class Scene
     {
         if (Status != expected)
         {
-            throw new InvalidOperationException("The scene is not in the expected state.");
+            throw new DomainException("The scene is not in the expected state.");
         }
 
         Status = next;
@@ -90,7 +92,7 @@ public sealed class Scene
     {
         if (Status != SceneStatus.Ready)
         {
-            throw new InvalidOperationException(
+            throw new DomainException(
                 "Only ready scenes can be started.");
         }
 

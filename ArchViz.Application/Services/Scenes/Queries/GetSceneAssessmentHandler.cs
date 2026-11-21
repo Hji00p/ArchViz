@@ -2,43 +2,32 @@
 
 namespace ArchViz.Application.Scenes;
 
-public sealed class GetSceneAssessmentHandler
+public sealed class GetSceneAssessmentHandler(
+    IOrderRepository orders,
+    ISceneQueries scenes,
+    ISceneHoursPredictor predictor)
 {
-    private readonly IOrderRepository _orders;
-    private readonly ISceneRepository _scenes;
-    private readonly ISceneHoursPredictor _predictor;
-
-    public GetSceneAssessmentHandler(
-        IOrderRepository orders,
-        ISceneRepository scenes,
-        ISceneHoursPredictor predictor)
-    {
-        _orders = orders;
-        _scenes = scenes;
-        _predictor = predictor;
-    }
-
     public async Task<SceneAssessmentResponse?> HandleAsync(
         int orderId,
         int sceneId,
         string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await _orders.GetByIdAsync(orderId, cancellationToken);
+        var order = await orders.GetByIdAsync(orderId, cancellationToken);
 
         if (order is null || order.ManagerId != managerId)
         {
             return null;
         }
 
-        var scene = await _scenes.GetByIdAsync(sceneId, cancellationToken);
+        var scene = await scenes.GetByIdAsync(sceneId, cancellationToken);
 
         if (scene is null || scene.OrderId != orderId)
         {
             return null;
         }
 
-        var revision = await _scenes.GetLatestRequirementsAsync(
+        var revision = await scenes.GetLatestRequirementsAsync(
             sceneId, cancellationToken);
 
         if (revision is null)
@@ -46,7 +35,7 @@ public sealed class GetSceneAssessmentHandler
             return null;
         }
 
-        var assessment = await _scenes.GetLatestAssessmentAsync(
+        var assessment = await scenes.GetLatestAssessmentAsync(
             revision.Id, cancellationToken);
 
         if (assessment is null)
@@ -54,7 +43,7 @@ public sealed class GetSceneAssessmentHandler
             return null;
         }
 
-        var predictedHours = _predictor.PredictHours(assessment);
+        var predictedHours = predictor.PredictHours(assessment);
 
         return new SceneAssessmentResponse(
             assessment.Id,
