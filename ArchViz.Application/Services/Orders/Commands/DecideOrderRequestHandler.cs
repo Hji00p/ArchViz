@@ -1,3 +1,4 @@
+using ArchViz.Application.Communication;
 using ArchViz.Application.Common;
 using ArchViz.Domain.Orders;
 
@@ -10,6 +11,7 @@ namespace ArchViz.Application.Orders;
 public sealed class DecideOrderRequestHandler(
     IOrderRepository orders,
     IOrderWorkflowRepository workflow,
+    Notifier notifier,
     IUnitOfWork unitOfWork)
 {
     public async Task<OperationResult> HandleAsync(
@@ -54,8 +56,12 @@ public sealed class DecideOrderRequestHandler(
 
         request.Decide(userId, accept);
 
+        notifier.Notify(request.RequestedById, $"Your {request.Kind.ToString().ToLowerInvariant()} request for order \"{order.Title}\" was {(accept ? "accepted" : "rejected")}", order.Id);
+        notifier.Stage();
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await notifier.PublishAsync(cancellationToken);
 
         return OperationResult.Success();
     }

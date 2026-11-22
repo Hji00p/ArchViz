@@ -62,7 +62,7 @@ public sealed class SaveTimeEntryHandler(
         }
 
         var canAdd = scene.Status == SceneStatus.InProgress;
-        var canEdit = scene.Status != SceneStatus.Closed;
+        var canEdit = !scene.IsFinished;
 
         if (!order.IsOpen || (entry is null ? !canAdd : !canEdit))
         {

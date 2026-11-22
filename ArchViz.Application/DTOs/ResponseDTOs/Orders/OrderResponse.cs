@@ -1,7 +1,9 @@
-﻿namespace ArchViz.Application.Orders;
+namespace ArchViz.Application.Orders;
 
 public record OrderResponse(
     int Id,
     string Title,
     string Description,
-    string Status);
+    string Status,
+    string? ManagerId,
+    DateTimeOffset? CompletedAt);

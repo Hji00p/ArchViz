@@ -15,16 +15,19 @@ public sealed class DeliveryRepository(ArchVizDbContext db) : IDeliveryRepositor
         return await db.Attachments
             .Where(file => file.OrderId == orderId)
             .OrderByDescending(file => file.Id)
-            .Select(file => new AttachmentResponse(file.Id, file.FileName, file.UploadedAt))
+            .Select(file => new AttachmentResponse(
+                file.Id, file.FileName, file.ContentType, file.SizeBytes, file.UploadedAt))
             .ToListAsync(cancellationToken);
     }
 
-    public Task<DeliveryFile?> GetAttachmentFileAsync(
+    public Task<StoredFile?> GetAttachmentFileAsync(
         int orderId, int attachmentId, CancellationToken cancellationToken)
     {
         return db.Attachments
             .Where(file => file.OrderId == orderId && file.Id == attachmentId)
-            .Select(file => new DeliveryFile(file.FileName, file.Content))
+            .Select(file => new StoredFile(
+                file.FileName, file.ContentType, file.StorageKey,
+                file.StorageKey == null ? file.Content : null))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -51,23 +54,25 @@ public sealed class DeliveryRepository(ArchVizDbContext db) : IDeliveryRepositor
             .OrderByDescending(render => render.VersionNumber)
             .Select(render => new
             {
-                render.Id, render.VersionNumber, render.FileName,
+                render.Id, render.VersionNumber, render.FileName, render.ContentType, render.SizeBytes,
                 render.Status, render.UploadedAt, render.PublishedAt
             })
             .ToListAsync(cancellationToken);
 
         return rows.Select(render => new RenderResponse(
-                render.Id, render.VersionNumber, render.FileName,
+                render.Id, render.VersionNumber, render.FileName, render.ContentType, render.SizeBytes,
                 render.Status.ToString(), render.UploadedAt, render.PublishedAt))
             .ToArray();
     }
 
-    public Task<DeliveryFile?> GetRenderFileAsync(
+    public Task<StoredFile?> GetRenderFileAsync(
         int sceneId, int renderId, bool publishedOnly, CancellationToken cancellationToken)
     {
         return Renders(sceneId, publishedOnly)
             .Where(render => render.Id == renderId)
-            .Select(render => new DeliveryFile(render.FileName, render.Content))
+            .Select(render => new StoredFile(
+                render.FileName, render.ContentType, render.StorageKey,
+                render.StorageKey == null ? render.Content : null))
             .SingleOrDefaultAsync(cancellationToken);
     }
 
@@ -99,6 +104,18 @@ public sealed class DeliveryRepository(ArchVizDbContext db) : IDeliveryRepositor
             cancellationToken);
     }
 
+    public async Task<IReadOnlyList<RevisionRequest>> GetRevisionsAwaitingRenderAsync(
+        int sceneId, CancellationToken cancellationToken)
+    {
+        return await db.RevisionRequests
+            .Where(revision =>
+                revision.ResolvedByRenderVersionId == null &&
+                (revision.IsInternal || revision.Classification == RevisionClassification.Correction) &&
+                db.RenderVersions.Any(render =>
+                    render.Id == revision.RenderVersionId && render.SceneId == sceneId))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<RevisionResponse>> ListRevisionsAsync(
         int sceneId, bool includeInternal, bool publishedRendersOnly,
         CancellationToken cancellationToken)
@@ -115,14 +132,14 @@ public sealed class DeliveryRepository(ArchVizDbContext db) : IDeliveryRepositor
             {
                 revision.Id, revision.RenderVersionId, revision.Comment,
                 revision.IsInternal, revision.Classification,
-                revision.ClassificationReason, revision.CreatedAt
+                revision.ClassificationReason, revision.ResolvedByRenderVersionId, revision.CreatedAt
             })
             .ToListAsync(cancellationToken);
 
         return rows.Select(revision => new RevisionResponse(
                 revision.Id, revision.RenderVersionId, revision.Comment,
                 revision.IsInternal, revision.Classification?.ToString(),
-                revision.ClassificationReason, revision.CreatedAt))
+                revision.ClassificationReason, revision.ResolvedByRenderVersionId, revision.CreatedAt))
             .ToArray();
     }
 

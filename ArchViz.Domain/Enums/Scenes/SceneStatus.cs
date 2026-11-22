@@ -9,5 +9,8 @@ public enum SceneStatus
     InternalReview = 4,
     ClientReview = 5,
     ClientAccepted = 6,
-    Closed = 7
+    Closed = 7,
+
+    /// <summary>The manager removed the scene from the order; its history stays.</summary>
+    Cancelled = 8
 }

@@ -1,3 +1,4 @@
+using ArchViz.Application.Communication;
 using ArchViz.Application.Common;
 using ArchViz.Application.Scenes;
 using ArchViz.Domain.Scenes;
@@ -7,6 +8,7 @@ namespace ArchViz.Application.Orders;
 public sealed class CompleteOrderHandler(
     IOrderRepository orders,
     ISceneQueries scenes,
+    Notifier notifier,
     IUnitOfWork unitOfWork)
 {
     public async Task<OperationResult> HandleAsync(
@@ -24,15 +26,20 @@ public sealed class CompleteOrderHandler(
 
         var orderScenes = await scenes.GetByOrderIdAsync(orderId, cancellationToken);
         if (!order.IsActive || orderScenes.Count == 0 ||
-            orderScenes.Any(scene => scene.Status != SceneStatus.Closed))
+            orderScenes.Any(scene => !scene.IsFinished) ||
+            orderScenes.All(scene => scene.Status == SceneStatus.Cancelled))
         {
-            return OperationResult.Conflict("An order can be completed only when all of its scenes are closed.");
+            return OperationResult.Conflict("An order can be completed when every scene is closed or cancelled and at least one is closed.");
         }
 
         order.Complete();
 
+        notifier.Notify(order.ClientId, $"Order \"{order.Title}\" is completed", orderId);
+        notifier.Stage();
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await notifier.PublishAsync(cancellationToken);
 
         return OperationResult.Success();
     }

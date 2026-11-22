@@ -52,6 +52,21 @@ public sealed class Order
         Status = OrderStatus.InPlanning;
     }
 
+    /// <summary>
+    /// Called when a visualizer starts any scene: the order moves from planning to work.
+    /// Later starts keep the order in progress. Planning stays allowed in both statuses,
+    /// so new scenes and re-planning after a scope change remain possible.
+    /// </summary>
+    public void StartWork()
+    {
+        if (!IsActive)
+        {
+            throw new DomainException("Work can start only in an active order.");
+        }
+
+        Status = OrderStatus.InProgress;
+    }
+
     public DateTimeOffset? CompletedAt { get; private set; }
 
     /// <summary>The order still accepts work, files, and messages.</summary>

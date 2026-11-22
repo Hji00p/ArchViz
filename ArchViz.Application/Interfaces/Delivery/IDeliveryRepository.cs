@@ -15,7 +15,7 @@ public interface IDeliveryRepository
     Task<IReadOnlyList<AttachmentResponse>> ListAttachmentsAsync(
         int orderId, CancellationToken cancellationToken);
 
-    Task<DeliveryFile?> GetAttachmentFileAsync(
+    Task<StoredFile?> GetAttachmentFileAsync(
         int orderId, int attachmentId, CancellationToken cancellationToken);
 
     void AddRender(RenderVersion render);
@@ -29,7 +29,7 @@ public interface IDeliveryRepository
     Task<IReadOnlyList<RenderResponse>> ListRendersAsync(
         int sceneId, bool publishedOnly, CancellationToken cancellationToken);
 
-    Task<DeliveryFile?> GetRenderFileAsync(
+    Task<StoredFile?> GetRenderFileAsync(
         int sceneId, int renderId, bool publishedOnly, CancellationToken cancellationToken);
 
     Task<bool> HasAcceptedRenderAsync(int sceneId, CancellationToken cancellationToken);
@@ -41,6 +41,10 @@ public interface IDeliveryRepository
         int sceneId, int revisionId, CancellationToken cancellationToken);
 
     Task<bool> HasUnclassifiedClientRevisionAsync(
+        int sceneId, CancellationToken cancellationToken);
+
+    /// <summary>Tracked requests of the scene that the next render should resolve.</summary>
+    Task<IReadOnlyList<RevisionRequest>> GetRevisionsAwaitingRenderAsync(
         int sceneId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<RevisionResponse>> ListRevisionsAsync(

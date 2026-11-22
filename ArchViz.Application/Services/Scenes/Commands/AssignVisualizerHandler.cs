@@ -1,69 +1,64 @@
+using ArchViz.Application.Common;
+using ArchViz.Application.Communication;
 using ArchViz.Application.Orders;
 using ArchViz.Application.Users;
-using ArchViz.Domain.Orders;
 using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
+/// <summary>
+/// First assignment of a visualizer while the scene waits for assessment.
+/// Replacing a visualizer later is <see cref="ReassignVisualizerHandler"/>.
+/// </summary>
 public sealed class AssignVisualizerHandler(
     IOrderRepository orders,
     ISceneRepository scenes,
-    IUserDirectory users)
+    ISceneAssignmentRepository assignments,
+    IUserDirectory users,
+    Notifier notifier,
+    IUnitOfWork unitOfWork)
 {
-    public async Task<AssignVisualizerResult> HandleAsync(
-        int orderId,
-        int sceneId,
-        string visualizerId,
-        string managerId,
+    public async Task<OperationResult> HandleAsync(
+        int orderId, int sceneId, string visualizerId, string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await orders.GetByIdAsync(
-            orderId, cancellationToken);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        if (order is null || order.ManagerId != managerId)
+        var order = await orders.GetForUpdateAsync(orderId, cancellationToken);
+        if (order is null || !order.IsManagedBy(managerId))
         {
-            return new(AssignVisualizerStatus.NotFound);
+            return OperationResult.NotFound();
         }
 
-        var scene = await scenes.GetByIdAsync(
-            sceneId, cancellationToken);
-
-        if (scene is null || scene.OrderId != orderId)
+        var scene = await scenes.GetForUpdateAsync(orderId, sceneId, cancellationToken);
+        if (scene is null)
         {
-            return new(AssignVisualizerStatus.NotFound);
+            return OperationResult.NotFound();
         }
 
-        if (order.Status != OrderStatus.InPlanning ||
-            scene.Status != SceneStatus.AwaitingAssessment)
+        if (!order.IsActive || scene.Status != SceneStatus.AwaitingAssessment)
         {
-            return new(AssignVisualizerStatus.InvalidState);
+            return OperationResult.Conflict("A visualizer can be assigned only while the scene awaits assessment.");
         }
 
-        if (!await users.IsInRoleAsync(visualizerId, "Visualizer"))
+        if (!await users.IsInRoleAsync(visualizerId, Roles.Visualizer))
         {
-            return new(AssignVisualizerStatus.InvalidVisualizer);
+            return OperationResult.Invalid("The user must have the Visualizer role.");
         }
 
-        if (await scenes.HasActiveAssignmentAsync(
-            sceneId, cancellationToken))
+        if (await assignments.GetActiveAsync(sceneId, cancellationToken) is not null)
         {
-            return new(AssignVisualizerStatus.AlreadyAssigned);
+            return OperationResult.Conflict("The scene already has an active visualizer. Use reassign instead.");
         }
 
         var assignment = new SceneAssignment(sceneId, visualizerId);
+        assignments.Add(assignment);
+        notifier.Notify(visualizerId, $"You were assigned to scene \"{scene.Name}\"", orderId, sceneId);
+        notifier.Stage();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await notifier.PublishAsync(cancellationToken);
 
-        var assignmentId = await scenes.AddAssignmentAsync(
-            assignment, managerId, cancellationToken);
-
-        if (assignmentId is null)
-        {
-            return new(await scenes.HasActiveAssignmentAsync(sceneId, cancellationToken)
-                ? AssignVisualizerStatus.AlreadyAssigned
-                : AssignVisualizerStatus.InvalidState);
-        }
-
-        return new(
-            AssignVisualizerStatus.Success,
-            assignmentId);
+        return OperationResult.Success(assignment.Id);
     }
 }

@@ -1,49 +1,37 @@
+using ArchViz.Application.Common;
 using ArchViz.Application.Orders;
-using ArchViz.Domain.Orders;
 using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
+/// <summary>The manager splits an order into scenes, also after work has started.</summary>
 public sealed class CreateSceneHandler(
     IOrderRepository orders,
-    ISceneRepository scenes)
+    ISceneRepository scenes,
+    IUnitOfWork unitOfWork)
 {
-    public async Task<CreateSceneResult> HandleAsync(
-        int orderId,
-        string name,
-        string managerId,
-        CancellationToken cancellationToken)
+    public async Task<OperationResult> HandleAsync(
+        int orderId, string name, string managerId, CancellationToken cancellationToken)
     {
-        var order = await orders.GetByIdAsync(
-            orderId,
-            cancellationToken);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        if (order is null || order.ManagerId != managerId)
+        var order = await orders.GetForUpdateAsync(orderId, cancellationToken);
+        if (order is null || !order.IsManagedBy(managerId))
         {
-            return new CreateSceneResult(
-                CreateSceneStatus.OrderNotFound);
+            return OperationResult.NotFound();
         }
 
-        if (order.Status != OrderStatus.InPlanning)
+        if (!order.IsActive)
         {
-            return new CreateSceneResult(
-                CreateSceneStatus.OrderNotInPlanning);
+            return OperationResult.Conflict("Scenes can be added only to an order in planning or in progress.");
         }
 
         var scene = new Scene(orderId, name);
+        scenes.Add(scene);
 
-        var sceneId = await scenes.AddAsync(
-            scene,
-            managerId,
-            cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
-        if (sceneId is null)
-        {
-            return new(CreateSceneStatus.OrderNotInPlanning);
-        }
-
-        return new CreateSceneResult(
-            CreateSceneStatus.Success,
-            sceneId);
+        return OperationResult.Success(scene.Id);
     }
 }

@@ -1,87 +1,86 @@
-﻿using ArchViz.Application.Orders;
+using ArchViz.Application.Common;
+using ArchViz.Application.Communication;
+using ArchViz.Application.Orders;
 using ArchViz.Application.Scenes;
 using ArchViz.Domain.Estimation;
-using ArchViz.Domain.Orders;
 using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Estimation;
 
+/// <summary>
+/// The manager fixes the planned hours of a scene: AwaitingPlanApproval → Ready.
+/// Hours that differ from the prediction need a reason.
+/// </summary>
 public sealed class ApproveScenePlanHandler(
     IOrderRepository orders,
     ISceneRepository scenes,
-    IEstimationRepository estimation)
+    ISceneAssignmentRepository assignments,
+    IEstimationRepository estimation,
+    Notifier notifier,
+    IUnitOfWork unitOfWork)
 {
-    public async Task<ApproveScenePlanResult> HandleAsync(
-        int orderId,
-        int sceneId,
-        string managerId,
-        int predictionId,
-        decimal approvedHours,
-        string? adjustmentReason,
+    public async Task<OperationResult> HandleAsync(
+        int orderId, int sceneId, string managerId,
+        int predictionId, decimal approvedHours, string? adjustmentReason,
         CancellationToken cancellationToken)
     {
-        var order = await orders.GetByIdAsync(orderId, cancellationToken);
-
-        if (order is null || order.ManagerId != managerId)
-        {
-            return new(ApproveScenePlanStatus.NotFound);
-        }
-
-        var scene = await scenes.GetByIdAsync(sceneId, cancellationToken);
-
-        if (scene is null || scene.OrderId != orderId)
-        {
-            return new(ApproveScenePlanStatus.NotFound);
-        }
-
-        if (order.Status != OrderStatus.InPlanning ||
-            scene.Status != SceneStatus.AwaitingPlanApproval)
-        {
-            return new(ApproveScenePlanStatus.InvalidState);
-        }
-
-        var revision = await scenes.GetLatestRequirementsAsync(
-            sceneId, cancellationToken);
-
-        if (revision is null)
-        {
-            return new(ApproveScenePlanStatus.NotFound);
-        }
-
-        var assessment = await scenes.GetLatestAssessmentAsync(
-            revision.Id, cancellationToken);
-
-        var prediction = await estimation.GetPredictionByIdAsync(
-            predictionId, cancellationToken);
-
-        if (assessment is null ||
-            prediction is null ||
-            prediction.AssessmentId != assessment.Id)
-        {
-            return new(ApproveScenePlanStatus.NotFound);
-        }
-
         if (approvedHours <= 0)
         {
-            return new(ApproveScenePlanStatus.InvalidHours);
+            return OperationResult.Invalid("Approved hours must be greater than zero.");
         }
 
-        if (approvedHours != prediction.PredictedHours &&
-            string.IsNullOrWhiteSpace(adjustmentReason))
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
+
+        var order = await orders.GetForUpdateAsync(orderId, cancellationToken);
+        if (order is null || !order.IsManagedBy(managerId))
         {
-            return new(ApproveScenePlanStatus.AdjustmentReasonRequired);
+            return OperationResult.NotFound();
         }
 
-        var approval = new ScenePlanApproval(
-            prediction.Id, managerId, approvedHours, adjustmentReason);
+        var scene = await scenes.GetForUpdateAsync(orderId, sceneId, cancellationToken);
+        if (scene is null)
+        {
+            return OperationResult.NotFound();
+        }
 
+        if (!order.IsActive || scene.Status != SceneStatus.AwaitingPlanApproval)
+        {
+            return OperationResult.Conflict("The scene is not awaiting plan approval.");
+        }
+
+        // The prediction must belong to the latest assessment of the latest requirements,
+        // so an approval cannot be based on an outdated estimate.
+        var revision = await scenes.GetLatestRequirementsAsync(sceneId, cancellationToken);
+        var assessment = revision is null
+            ? null
+            : await scenes.GetLatestAssessmentAsync(revision.Id, cancellationToken);
+        var prediction = await estimation.GetPredictionByIdAsync(predictionId, cancellationToken);
+
+        if (assessment is null || prediction is null || prediction.AssessmentId != assessment.Id)
+        {
+            return OperationResult.Conflict(
+                "The prediction does not belong to the latest assessment. Save a new prediction first.");
+        }
+
+        if (approvedHours != prediction.PredictedHours && string.IsNullOrWhiteSpace(adjustmentReason))
+        {
+            return OperationResult.Invalid(
+                "An adjustment reason is required when approved hours differ from the prediction.");
+        }
+
+        var approval = new ScenePlanApproval(prediction.Id, managerId, approvedHours, adjustmentReason);
         scene.ApprovePlan();
+        scenes.AddPlanApproval(approval);
 
-        var approvalId = await scenes.TryApprovePlanAsync(
-            scene, approval, cancellationToken);
+        notifier.Notify(
+            await assignments.GetActiveVisualizerIdsAsync(sceneId, cancellationToken),
+            $"Plan of scene \"{scene.Name}\" was approved: {approvedHours} h. You can start.",
+            orderId, sceneId);
+        notifier.Stage();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await notifier.PublishAsync(cancellationToken);
 
-        return approvalId is null
-            ? new(ApproveScenePlanStatus.InvalidState)
-            : new(ApproveScenePlanStatus.Success, approvalId);
+        return OperationResult.Success(approval.Id);
     }
 }

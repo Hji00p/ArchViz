@@ -1,3 +1,4 @@
+using ArchViz.Domain.Audit;
 using ArchViz.Domain.Communication;
 using ArchViz.Domain.Orders;
 using ArchViz.Infrastructure.Identity;
@@ -38,6 +39,9 @@ public sealed class ArchVizDbContext : IdentityDbContext<AppUser>
     public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
     public DbSet<Notification> Notifications => Set<Notification>();
 
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<AuditEntry> AuditEntries => Set<AuditEntry>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -47,6 +51,8 @@ public sealed class ArchVizDbContext : IdentityDbContext<AppUser>
             scene.Property(x => x.Name)
                 .HasMaxLength(200)
                 .IsRequired();
+
+            scene.Property(x => x.CancellationReason).HasMaxLength(2000);
 
             scene.HasOne<Order>()
                 .WithMany()
@@ -117,6 +123,11 @@ public sealed class ArchVizDbContext : IdentityDbContext<AppUser>
         builder.Entity<MLModelVersion>(model =>
         {
             model.HasIndex(x => x.Version).IsUnique();
+            model.Property(x => x.Version).HasMaxLength(100);
+            model.Property(x => x.ModelPath).HasMaxLength(500);
+
+            // At most one active model version.
+            model.HasIndex(x => x.IsActive).IsUnique().HasFilter("\"IsActive\"");
         });
 
         builder.Entity<MLPrediction>(prediction =>
@@ -176,6 +187,8 @@ public sealed class ArchVizDbContext : IdentityDbContext<AppUser>
             file.HasOne<AppUser>().WithMany()
                 .HasForeignKey(x => x.UploadedById).OnDelete(DeleteBehavior.Restrict);
             file.Property(x => x.FileName).HasMaxLength(200);
+            file.Property(x => x.ContentType).HasMaxLength(200);
+            file.Property(x => x.StorageKey).HasMaxLength(200);
         });
 
         builder.Entity<RenderVersion>(render =>
@@ -186,6 +199,8 @@ public sealed class ArchVizDbContext : IdentityDbContext<AppUser>
                 .HasForeignKey(x => x.UploadedById).OnDelete(DeleteBehavior.Restrict);
             render.HasIndex(x => new { x.SceneId, x.VersionNumber }).IsUnique();
             render.Property(x => x.FileName).HasMaxLength(200);
+            render.Property(x => x.ContentType).HasMaxLength(200);
+            render.Property(x => x.StorageKey).HasMaxLength(200);
         });
 
         builder.Entity<RevisionRequest>(request =>
@@ -198,6 +213,8 @@ public sealed class ArchVizDbContext : IdentityDbContext<AppUser>
                 .HasForeignKey(x => x.RequirementsRevisionId).OnDelete(DeleteBehavior.Restrict);
             request.Property(x => x.Comment).HasMaxLength(2000);
             request.Property(x => x.ClassificationReason).HasMaxLength(2000);
+            request.HasOne<RenderVersion>().WithMany()
+                .HasForeignKey(x => x.ResolvedByRenderVersionId).OnDelete(DeleteBehavior.Restrict);
         });
 
         builder.Entity<TimeEntry>(entry =>
@@ -225,6 +242,25 @@ public sealed class ArchVizDbContext : IdentityDbContext<AppUser>
                 .WithMany()
                 .HasForeignKey(x => x.ApprovedById)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        builder.Entity<RefreshToken>(token =>
+        {
+            token.HasOne<AppUser>().WithMany()
+                .HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            token.Property(x => x.TokenHash).HasMaxLength(64);
+            token.Property(x => x.ReplacedByTokenHash).HasMaxLength(64);
+            token.HasIndex(x => x.TokenHash).IsUnique();
+        });
+
+        builder.Entity<AuditEntry>(entry =>
+        {
+            entry.Property(x => x.EntityType).HasMaxLength(100);
+            entry.Property(x => x.EntityId).HasMaxLength(100);
+            entry.Property(x => x.Action).HasMaxLength(20);
+            entry.Property(x => x.Changes).HasColumnType("jsonb");
+            entry.HasIndex(x => new { x.EntityType, x.EntityId });
+            entry.HasIndex(x => x.OccurredAt);
         });
     }
 }

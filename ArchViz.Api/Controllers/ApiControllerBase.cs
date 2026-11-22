@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ArchViz.Application.Common;
+using ArchViz.Application.Delivery;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ArchViz.Api.Controllers;
@@ -35,6 +36,19 @@ public abstract class ApiControllerBase : ControllerBase
             OperationStatus.Success => Ok(result.Value),
             _ => ToProblem(result.Status, result.Error)
         };
+
+    /// <summary>200 with the value, or 404 when the handler found nothing visible to the user.</summary>
+    protected IActionResult OkOrNotFound<T>(T? value) where T : class =>
+        value is null ? NotFound() : Ok(value);
+
+    /// <summary>
+    /// Streams the file without loading it into memory. Range requests let browsers resume
+    /// large downloads. ASP.NET disposes the stream after sending.
+    /// </summary>
+    protected IActionResult ToFile(FileDownload? file) =>
+        file is null
+            ? NotFound()
+            : File(file.Content, file.ContentType, file.FileName, enableRangeProcessing: true);
 
     private IActionResult ToProblem(OperationStatus status, string? error) =>
         status switch

@@ -1,32 +1,15 @@
-﻿using ArchViz.Domain.Orders;
+﻿using ArchViz.Application.Common;
+using ArchViz.Domain.Orders;
 
 namespace ArchViz.Application.Orders;
 
 public interface IOrderRepository
 {
-    Task<IReadOnlyList<Order>> GetByManagerIdAsync(
-    string managerId,
-    CancellationToken cancellationToken);
-    Task<int> AddAsync(
-        Order order,
-        CancellationToken cancellationToken);
+    void Add(Order order);
 
     Task<Order?> GetByIdAsync(
         int id,
         CancellationToken cancellationToken);
-
-
-    /// <summary>Saves a claim only if the persisted order is still unassigned and submitted.</summary>
-    Task<bool> TrySaveClaimAsync(
-    Order order,
-        CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<Order>> GetByClientIdAsync(
-    string clientId,
-    CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<Order>> GetUnassignedAsync(
-    CancellationToken cancellationToken);
 
     /// <summary>
     /// Loads a tracked order and locks its row until the current transaction ends.
@@ -34,5 +17,29 @@ public interface IOrderRepository
     /// </summary>
     Task<Order?> GetForUpdateAsync(
         int id,
+        CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Assigns the manager in one conditional UPDATE, so of two managers claiming
+    /// the same order at once only one succeeds.
+    /// </summary>
+    Task<bool> TryClaimAsync(
+        int orderId,
+        string managerId,
+        CancellationToken cancellationToken);
+
+    Task<PagedResponse<Order>> ListByClientAsync(
+        string clientId,
+        PageRequest page,
+        CancellationToken cancellationToken);
+
+    Task<PagedResponse<Order>> ListByManagerAsync(
+        string managerId,
+        PageRequest page,
+        CancellationToken cancellationToken);
+
+    /// <summary>Submitted orders without a manager, oldest first.</summary>
+    Task<PagedResponse<Order>> ListUnassignedAsync(
+        PageRequest page,
         CancellationToken cancellationToken);
 }

@@ -1,130 +1,31 @@
-﻿using System.Security.Claims;
-using ArchViz.Application.Scenes;
+﻿using ArchViz.Application.Scenes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ArchViz.Api.Controllers;
 
-[ApiController]
+/// <summary>Work of the visualizer on scenes with an active assignment.</summary>
 [Authorize(Roles = "Visualizer")]
 [Route("api/scenes/mine")]
-public class MyScenesController(
-    GetMyScenesHandler getMyScenes,
-    GetMySceneRequirementsHandler getRequirements,
-    SubmitSceneAssessmentHandler submitAssessment) : ControllerBase
+public sealed class MyScenesController : ApiControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetAll(
-        CancellationToken cancellationToken)
-    {
-        var visualizerId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(visualizerId))
-        {
-            return Unauthorized();
-        }
-
-        var scenes = await getMyScenes.HandleAsync(
-            visualizerId,
-            cancellationToken);
-
-        return Ok(scenes);
-    }
+    public async Task<IActionResult> GetAll([FromServices] GetMyScenesHandler handler, CancellationToken ct) =>
+        Ok(await handler.HandleAsync(CurrentUserId, ct));
 
     [HttpGet("{sceneId:int}/requirements")]
     public async Task<IActionResult> GetRequirements(
-    int sceneId,
-    CancellationToken cancellationToken)
-    {
-        var visualizerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(visualizerId))
-        {
-            return Unauthorized();
-        }
-
-        var requirements = await getRequirements.HandleAsync(
-            sceneId,
-            visualizerId,
-            cancellationToken);
-
-        if (requirements is null)
-        {
-            return NotFound();
-        }
-
-        return Ok(requirements);
-    }
+        int sceneId, [FromServices] GetMySceneRequirementsHandler handler, CancellationToken ct) =>
+        OkOrNotFound(await handler.HandleAsync(sceneId, CurrentUserId, ct));
 
     [HttpPost("{sceneId:int}/assessments")]
     public async Task<IActionResult> SubmitAssessment(
-    int sceneId,
-    SubmitSceneAssessmentRequest request,
-    CancellationToken cancellationToken)
-    {
-        var visualizerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(visualizerId))
-        {
-            return Unauthorized();
-        }
-
-        var input = new SubmitSceneAssessmentInput(
-            request.RequirementsRevisionId,
-            request.ViewsCount,
-            request.ModelingComplexity,
-            request.CustomModelingRatio!.Value,
-            request.MaterialsComplexity,
-            request.LightingComplexity,
-            request.PostProcessingComplexity);
-
-        var result = await submitAssessment.HandleAsync(
-            sceneId, visualizerId, input, cancellationToken);
-
-        return result.Status switch
-        {
-            SubmitSceneAssessmentStatus.Success => StatusCode(
-                StatusCodes.Status201Created,
-                new { id = result.AssessmentId }),
-
-            SubmitSceneAssessmentStatus.NotFound => NotFound(),
-
-            SubmitSceneAssessmentStatus.Conflict => Conflict(new
-            {
-                message = "The assessment cannot be submitted. Reload the scene and requirements."
-            }),
-
-            _ => throw new InvalidOperationException(
-                "Unexpected assessment submission result.")
-        };
-    }
+        int sceneId, SubmitSceneAssessmentRequest request,
+        [FromServices] SubmitSceneAssessmentHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(sceneId, CurrentUserId, request, ct), created: true);
 
     [HttpPost("{sceneId:int}/start")]
     public async Task<IActionResult> StartWork(
-    int sceneId,
-    [FromServices] StartSceneWorkHandler handler,
-    CancellationToken cancellationToken)
-    {
-        var visualizerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(visualizerId))
-        {
-            return Unauthorized();
-        }
-
-        var result = await handler.HandleAsync(
-            sceneId, visualizerId, cancellationToken);
-
-        return result switch
-        {
-            StartSceneWorkResult.Success => NoContent(),
-            StartSceneWorkResult.NotFound => NotFound(),
-            StartSceneWorkResult.Conflict => Conflict(new
-            {
-                message = "The scene could not be started. Reload it and try again."
-            }),
-            _ => throw new InvalidOperationException("Unexpected start result.")
-        };
-    }
+        int sceneId, [FromServices] StartSceneWorkHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(sceneId, CurrentUserId, ct));
 }

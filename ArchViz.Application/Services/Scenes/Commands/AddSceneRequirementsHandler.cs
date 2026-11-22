@@ -1,64 +1,59 @@
-﻿using ArchViz.Application.Orders;
-using ArchViz.Domain.Orders;
+using ArchViz.Application.Common;
+using ArchViz.Application.Communication;
+using ArchViz.Application.Orders;
 using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
+/// <summary>
+/// Adds a new immutable version of the scene requirements. The visualizer always
+/// assesses the latest version.
+/// </summary>
 public sealed class AddSceneRequirementsHandler(
     IOrderRepository orders,
-    ISceneRepository scenes)
+    ISceneRepository scenes,
+    ISceneAssignmentRepository assignments,
+    Notifier notifier,
+    IUnitOfWork unitOfWork)
 {
-    public async Task<AddSceneRequirementsResult> HandleAsync(
-        int orderId,
-        int sceneId,
-        string requirements,
-        string managerId,
+    public async Task<OperationResult<RequirementsCreatedResponse>> HandleAsync(
+        int orderId, int sceneId, string requirements, string managerId,
         CancellationToken cancellationToken)
     {
-        var order = await orders.GetByIdAsync(
-            orderId, cancellationToken);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        if (order is null || order.ManagerId != managerId)
+        var order = await orders.GetForUpdateAsync(orderId, cancellationToken);
+        if (order is null || !order.IsManagedBy(managerId))
         {
-            return new(AddSceneRequirementsStatus.NotFound);
+            return OperationResult<RequirementsCreatedResponse>.NotFound();
         }
 
-        var scene = await scenes.GetByIdAsync(
-            sceneId, cancellationToken);
-
-        if (scene is null || scene.OrderId != orderId)
+        var scene = await scenes.GetForUpdateAsync(orderId, sceneId, cancellationToken);
+        if (scene is null)
         {
-            return new(AddSceneRequirementsStatus.NotFound);
+            return OperationResult<RequirementsCreatedResponse>.NotFound();
         }
 
-        if (order.Status != OrderStatus.InPlanning ||
-            scene.Status != SceneStatus.AwaitingAssessment)
+        if (!order.IsActive || scene.Status != SceneStatus.AwaitingAssessment)
         {
-            return new(AddSceneRequirementsStatus.InvalidState);
+            return OperationResult<RequirementsCreatedResponse>.Conflict(
+                "Requirements can be changed only while the scene awaits assessment.");
         }
 
-        var latest = await scenes.GetLatestRequirementsAsync(
-            sceneId, cancellationToken);
+        var versionNumber = await scenes.GetNextRequirementsVersionAsync(sceneId, cancellationToken);
+        var revision = new SceneRequirementsRevision(sceneId, versionNumber, requirements, managerId);
+        scenes.AddRequirementsRevision(revision);
 
-        var versionNumber = (latest?.VersionNumber ?? 0) + 1;
+        notifier.Notify(
+            await assignments.GetActiveVisualizerIdsAsync(sceneId, cancellationToken),
+            $"Requirements of scene \"{scene.Name}\" were updated (v{versionNumber})",
+            orderId, sceneId);
+        notifier.Stage();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        await notifier.PublishAsync(cancellationToken);
 
-        var revision = new SceneRequirementsRevision(
-            sceneId,
-            versionNumber,
-            requirements,
-            managerId);
-
-        var revisionId = await scenes.AddRequirementsRevisionAsync(
-            revision, cancellationToken);
-
-        if (revisionId is null)
-        {
-            return new(AddSceneRequirementsStatus.Conflict);
-        }
-
-        return new(
-            AddSceneRequirementsStatus.Success,
-            revisionId,
-            versionNumber);
+        return OperationResult<RequirementsCreatedResponse>.Success(
+            new RequirementsCreatedResponse(revision.Id, versionNumber));
     }
 }

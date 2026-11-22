@@ -1,3 +1,4 @@
+using ArchViz.Application.Communication;
 using ArchViz.Application.Common;
 using ArchViz.Domain.Orders;
 
@@ -10,6 +11,7 @@ namespace ArchViz.Application.Orders;
 public sealed class RequestOrderCancellationHandler(
     IOrderRepository orders,
     IOrderWorkflowRepository workflow,
+    Notifier notifier,
     IUnitOfWork unitOfWork)
 {
     public async Task<OperationResult> HandleAsync(
@@ -44,8 +46,12 @@ public sealed class RequestOrderCancellationHandler(
 
         workflow.Add(request);
 
+        notifier.Notify(order.ManagerId, $"The client asks to cancel order \"{order.Title}\"", orderId);
+        notifier.Stage();
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await notifier.PublishAsync(cancellationToken);
 
         return OperationResult.Success(request.Id);
     }

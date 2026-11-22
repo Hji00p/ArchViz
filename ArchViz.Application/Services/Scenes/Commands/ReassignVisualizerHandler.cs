@@ -1,3 +1,4 @@
+using ArchViz.Application.Communication;
 using ArchViz.Application.Common;
 using ArchViz.Application.Orders;
 using ArchViz.Application.Users;
@@ -14,6 +15,7 @@ public sealed class ReassignVisualizerHandler(
     ISceneRepository scenes,
     ISceneAssignmentRepository assignments,
     IUserDirectory users,
+    Notifier notifier,
     IUnitOfWork unitOfWork)
 {
     public async Task<OperationResult> HandleAsync(
@@ -34,7 +36,7 @@ public sealed class ReassignVisualizerHandler(
             return OperationResult.NotFound();
         }
 
-        if (!order.IsOpen || scene.Status is SceneStatus.Closed or SceneStatus.ClientAccepted)
+        if (!order.IsOpen || scene.IsFinished || scene.Status == SceneStatus.ClientAccepted)
         {
             return OperationResult.Conflict("The scene can no longer be reassigned.");
         }
@@ -59,8 +61,13 @@ public sealed class ReassignVisualizerHandler(
         var assignment = new SceneAssignment(sceneId, visualizerId);
         assignments.Add(assignment);
 
+        notifier.Notify(visualizerId, $"You were assigned to scene \"{scene.Name}\"", orderId, sceneId);
+        notifier.Notify(previous.VisualizerId, $"You were removed from scene \"{scene.Name}\"", orderId, sceneId);
+        notifier.Stage();
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await notifier.PublishAsync(cancellationToken);
 
         return OperationResult.Success(assignment.Id);
     }

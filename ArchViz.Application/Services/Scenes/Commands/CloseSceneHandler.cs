@@ -1,3 +1,4 @@
+using ArchViz.Application.Communication;
 using ArchViz.Application.Common;
 using ArchViz.Application.Delivery;
 using ArchViz.Application.Orders;
@@ -9,6 +10,7 @@ public sealed class CloseSceneHandler(
     IOrderRepository orders,
     ISceneRepository scenes,
     IDeliveryRepository delivery,
+    Notifier notifier,
     IUnitOfWork unitOfWork)
 {
     public async Task<OperationResult> HandleAsync(
@@ -36,8 +38,12 @@ public sealed class CloseSceneHandler(
 
         scene.Close(managerId);
 
+        notifier.Notify(order.ClientId, $"Scene \"{scene.Name}\" is closed", orderId, sceneId);
+        notifier.Stage();
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await notifier.PublishAsync(cancellationToken);
 
         return OperationResult.Success();
     }

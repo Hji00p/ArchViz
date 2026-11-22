@@ -18,7 +18,15 @@ public sealed class RenderVersion
     public int VersionNumber { get; private set; }
     public string UploadedById { get; private set; } = string.Empty;
     public string FileName { get; private set; } = string.Empty;
-    public byte[] Content { get; private set; } = [];
+    public string ContentType { get; private set; } = "application/octet-stream";
+    public long SizeBytes { get; private set; }
+
+    /// <summary>Key of the file in the file storage.</summary>
+    public string? StorageKey { get; private set; }
+
+    /// <summary>Bytes of renders uploaded before the file storage existed. New renders leave it null.</summary>
+    public byte[]? Content { get; private set; }
+
     public RenderStatus Status { get; private set; }
     public DateTimeOffset UploadedAt { get; private set; }
     public DateTimeOffset? PublishedAt { get; private set; }
@@ -28,13 +36,21 @@ public sealed class RenderVersion
 
     private RenderVersion() { }
 
-    public RenderVersion(int sceneId, int version, string userId, string fileName, byte[] content)
+    public RenderVersion(
+        int sceneId, int version, string userId,
+        string fileName, string contentType, long sizeBytes, string storageKey)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
+        ArgumentException.ThrowIfNullOrWhiteSpace(storageKey);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sizeBytes);
+
         SceneId = sceneId;
         VersionNumber = version;
         UploadedById = userId;
         FileName = fileName;
-        Content = content;
+        ContentType = contentType;
+        SizeBytes = sizeBytes;
+        StorageKey = storageKey;
         UploadedAt = DateTimeOffset.UtcNow;
     }
 

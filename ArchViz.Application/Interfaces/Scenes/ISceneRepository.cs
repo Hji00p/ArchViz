@@ -3,45 +3,13 @@ using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
+/// <summary>
+/// Data access for scenes and their planning records. Add methods only stage entities;
+/// <see cref="Common.IUnitOfWork"/> saves them. Rules and locking order live in the handlers.
+/// </summary>
 public interface ISceneRepository : ISceneQueries
 {
-    Task<int?> AddAsync(
-        Scene scene,
-        string managerId,
-        CancellationToken cancellationToken);
-
-    Task<int?> AddAssignmentAsync(
-    SceneAssignment assignment,
-    string managerId,
-    CancellationToken cancellationToken);
-
-    Task<bool> HasActiveAssignmentAsync(
-        int sceneId,
-        CancellationToken cancellationToken);
-
-    Task<int?> AddRequirementsRevisionAsync(
-    SceneRequirementsRevision revision,
-    CancellationToken cancellationToken);
-
-    Task<int?> TrySubmitAssessmentAsync(
-    Scene scene,
-    SceneAssessment assessment,
-    CancellationToken cancellationToken);
-
-    Task<int?> TryApprovePlanAsync(
-    Scene scene,
-    ScenePlanApproval approval,
-    CancellationToken cancellationToken);
-
-    Task<bool> TryStartWorkAsync(
-    Scene scene,
-    string visualizerId,
-    CancellationToken cancellationToken);
-
-    Task<Scene?> GetAssignedSceneAsync(
-    int sceneId,
-    string visualizerId,
-    CancellationToken cancellationToken);
+    void Add(Scene scene);
 
     /// <summary>Loads a tracked scene of the order and locks its row. Lock the order first.</summary>
     Task<Scene?> GetForUpdateAsync(
@@ -57,6 +25,9 @@ public interface ISceneRepository : ISceneQueries
         int sceneId,
         CancellationToken cancellationToken);
 
-    /// <summary>Stages a revision inside the current unit of work, without its own transaction.</summary>
     void AddRequirementsRevision(SceneRequirementsRevision revision);
+
+    void AddAssessment(SceneAssessment assessment);
+
+    void AddPlanApproval(ScenePlanApproval approval);
 }

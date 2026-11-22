@@ -1,3 +1,4 @@
+using ArchViz.Application.Communication;
 using ArchViz.Application.Common;
 using ArchViz.Application.Users;
 using ArchViz.Domain.Orders;
@@ -9,6 +10,7 @@ public sealed class RequestOrderTransferHandler(
     IOrderRepository orders,
     IOrderWorkflowRepository workflow,
     IUserDirectory users,
+    Notifier notifier,
     IUnitOfWork unitOfWork)
 {
     public async Task<OperationResult> HandleAsync(
@@ -42,8 +44,12 @@ public sealed class RequestOrderTransferHandler(
             orderId, OrderActionKind.Transfer, managerId, reason, targetManagerId);
         workflow.Add(request);
 
+        notifier.Notify(targetManagerId, $"You were offered order \"{order.Title}\"", orderId);
+        notifier.Stage();
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await notifier.PublishAsync(cancellationToken);
 
         return OperationResult.Success(request.Id);
     }

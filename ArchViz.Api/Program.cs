@@ -1,11 +1,15 @@
 using ArchViz.Api.ErrorHandling;
 using ArchViz.Api.Extensions;
+using ArchViz.Api.Realtime;
+using ArchViz.Application.Communication;
 using ArchViz.Infrastructure;
 using ArchViz.Infrastructure.Identity;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
+
+const string FrontendCorsPolicy = "Frontend";
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -45,6 +49,28 @@ builder.Services.AddSwaggerGen(options =>
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
 
+// Real-time notifications. With ConnectionStrings:Redis, several API instances share
+// SignalR connections through Redis; without it, one instance works on its own.
+var signalR = builder.Services.AddSignalR();
+var redis = builder.Configuration.GetConnectionString("Redis");
+if (!string.IsNullOrWhiteSpace(redis))
+{
+    signalR.AddStackExchangeRedis(redis, options => options.Configuration.ChannelPrefix =
+        StackExchange.Redis.RedisChannel.Literal("archviz"));
+}
+
+builder.Services.AddSingleton<INotificationPublisher, SignalRNotificationPublisher>();
+
+// The frontend runs on another origin, so the browser needs CORS. Credentials are allowed
+// because SignalR uses them; that is why origins must be listed and cannot be "*".
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
+    ?? ["http://localhost:5173", "http://localhost:3000"];
+builder.Services.AddCors(options => options.AddPolicy(FrontendCorsPolicy, policy => policy
+    .WithOrigins(allowedOrigins)
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials()));
+
 var jwtKey = builder.Configuration["Jwt:Key"]
     ?? throw new InvalidOperationException(
         "JWT signing key is missing. Configure Jwt:Key in User Secrets.");
@@ -76,6 +102,23 @@ builder.Services
 
             ValidAlgorithms = new[] { SecurityAlgorithms.HmacSha256 }
         };
+
+        // Browsers cannot set headers on WebSocket connections, so SignalR sends
+        // the token in the query string. Accept it only for the hub path.
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var token = context.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) &&
+                    context.HttpContext.Request.Path.StartsWithSegments(NotificationsHub.Path))
+                {
+                    context.Token = token;
+                }
+
+                return Task.CompletedTask;
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -86,10 +129,11 @@ if (app.Environment.IsDevelopment())
 {
     using var scope = app.Services.CreateScope();
 
-    var roleManager = scope.ServiceProvider
-        .GetRequiredService<RoleManager<IdentityRole>>();
-
-    await RoleSeeder.SeedAsync(roleManager);
+    await RoleSeeder.SeedAsync(
+        scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>(),
+        scope.ServiceProvider.GetRequiredService<UserManager<AppUser>>(),
+        app.Configuration,
+        app.Logger);
 }
 
 app.UseExceptionHandler();
@@ -103,9 +147,16 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseCors(FrontendCorsPolicy);
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapHub<NotificationsHub>(NotificationsHub.Path);
+app.MapHealthChecks("/health");
 
 app.Run();
+
+// Lets the integration tests start the API with WebApplicationFactory<Program>.
+public partial class Program { }

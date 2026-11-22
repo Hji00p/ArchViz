@@ -7,7 +7,12 @@ public sealed class MLModelVersion
     public DateTimeOffset TrainedAt { get; private set; }
     public double Mae { get; private set; }
     public double Rmse { get; private set; }
+
+    /// <summary>Path of the model ZIP, relative to the API output folder.</summary>
     public string ModelPath { get; private set; }
+
+    /// <summary>Only the active version makes new predictions. Old predictions keep their version.</summary>
+    public bool IsActive { get; private set; }
 
     private MLModelVersion()
     {
@@ -31,4 +36,8 @@ public sealed class MLModelVersion
         Rmse = rmse;
         ModelPath = modelPath.Trim();
     }
+
+    public void Activate() => IsActive = true;
+
+    public void Deactivate() => IsActive = false;
 }

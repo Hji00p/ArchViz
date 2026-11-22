@@ -1,5 +1,11 @@
-﻿namespace ArchViz.Application.Scenes;
+﻿using ArchViz.Application.Estimation;
 
+namespace ArchViz.Application.Scenes;
+
+/// <summary>
+/// The latest assessment of the current requirements. Prediction is null until the
+/// manager saves one with POST predictions; reading never runs the ML model.
+/// </summary>
 public record SceneAssessmentResponse(
     int Id,
     int SceneId,
@@ -11,4 +17,4 @@ public record SceneAssessmentResponse(
     int MaterialsComplexity,
     int LightingComplexity,
     int PostProcessingComplexity,
-    decimal PredictedHours);
+    SavedPredictionResponse? Prediction);

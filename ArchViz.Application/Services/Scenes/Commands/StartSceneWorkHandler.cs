@@ -1,42 +1,52 @@
-﻿using ArchViz.Domain.Scenes;
+﻿using ArchViz.Application.Common;
+using ArchViz.Application.Orders;
+using ArchViz.Domain.Scenes;
 
 namespace ArchViz.Application.Scenes;
 
-public enum StartSceneWorkResult
-{
-    Success,
-    NotFound,
-    Conflict
-}
-
+/// <summary>
+/// The active visualizer starts a scene with an approved plan (Ready → InProgress).
+/// The first started scene also moves the order from InPlanning to InProgress.
+/// </summary>
 public sealed class StartSceneWorkHandler(
-    ISceneRepository scenes)
+    IOrderRepository orders,
+    ISceneRepository scenes,
+    ISceneAssignmentRepository assignments,
+    IUnitOfWork unitOfWork)
 {
-    public async Task<StartSceneWorkResult> HandleAsync(
+    public async Task<OperationResult> HandleAsync(
         int sceneId,
         string visualizerId,
         CancellationToken cancellationToken)
     {
-        var scene = await scenes.GetAssignedSceneAsync(
-            sceneId, visualizerId, cancellationToken);
+        await using var transaction = await unitOfWork.BeginTransactionAsync(cancellationToken);
 
-        if (scene is null)
+        var orderId = await scenes.GetOrderIdAsync(sceneId, cancellationToken);
+        var order = orderId is null
+            ? null
+            : await orders.GetForUpdateAsync(orderId.Value, cancellationToken);
+        var scene = order is null
+            ? null
+            : await scenes.GetForUpdateAsync(order.Id, sceneId, cancellationToken);
+
+        if (order is null || scene is null ||
+            !await assignments.IsActiveVisualizerAsync(sceneId, visualizerId, cancellationToken))
         {
-            return StartSceneWorkResult.NotFound;
+            return OperationResult.NotFound();
         }
 
-        if (scene.Status != SceneStatus.Ready)
+        if (!order.IsActive || scene.Status != SceneStatus.Ready)
         {
-            return StartSceneWorkResult.Conflict;
+            return OperationResult.Conflict(
+                "Only a scene with an approved plan in an active order can be started.");
         }
 
         scene.StartWork();
+        order.StartWork();
 
-        var saved = await scenes.TryStartWorkAsync(
-            scene, visualizerId, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
-        return saved
-            ? StartSceneWorkResult.Success
-            : StartSceneWorkResult.Conflict;
+        return OperationResult.Success();
     }
 }

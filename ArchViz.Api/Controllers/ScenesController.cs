@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using ArchViz.Application.Estimation;
 using ArchViz.Application.Scenes;
 using Microsoft.AspNetCore.Authorization;
@@ -6,288 +5,63 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace ArchViz.Api.Controllers;
 
-[ApiController]
+/// <summary>Scene planning by the order's manager.</summary>
 [Authorize(Roles = "Manager")]
 [Route("api/orders/{orderId:int}/scenes")]
-public class ScenesController(
-    CreateSceneHandler createScene,
-    GetOrderScenesHandler getOrderScenes,
-    AssignVisualizerHandler assignVisualizer,
-    AddSceneRequirementsHandler addRequirements,
-    GetSceneAssessmentHandler getSceneAssessment) : ControllerBase
+public sealed class ScenesController : ApiControllerBase
 {
     [HttpPost]
     public async Task<IActionResult> Create(
-        int orderId,
-        CreateSceneRequest request,
-        CancellationToken cancellationToken)
-    {
-        var managerId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(managerId))
-        {
-            return Unauthorized();
-        }
-
-        var result = await createScene.HandleAsync(
-            orderId,
-            request.Name,
-            managerId,
-            cancellationToken);
-
-        return result.Status switch
-        {
-            CreateSceneStatus.Success => StatusCode(
-                StatusCodes.Status201Created,
-                new { id = result.SceneId }),
-
-            CreateSceneStatus.OrderNotFound => NotFound(),
-
-            CreateSceneStatus.OrderNotInPlanning => Conflict(new
-            {
-                message = "Scenes can only be created for orders in planning."
-            }),
-
-            _ => throw new InvalidOperationException(
-                "Unexpected scene creation result.")
-        };
-    }
+        int orderId, CreateSceneRequest request, [FromServices] CreateSceneHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(orderId, request.Name, CurrentUserId, ct), created: true);
 
     [HttpGet]
     public async Task<IActionResult> GetByOrderId(
-    int orderId,
-    CancellationToken cancellationToken)
-    {
-        var managerId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(managerId))
-        {
-            return Unauthorized();
-        }
-
-        var scenes = await getOrderScenes.HandleAsync(
-            orderId,
-            managerId,
-            cancellationToken);
-
-        if (scenes is null)
-        {
-            return NotFound();
-        }
-
-        return Ok(scenes);
-    }
+        int orderId, [FromServices] GetOrderScenesHandler handler, CancellationToken ct) =>
+        OkOrNotFound(await handler.HandleAsync(orderId, CurrentUserId, ct));
 
     [HttpPost("{sceneId:int}/assignments")]
     public async Task<IActionResult> AssignVisualizer(
-    int orderId,
-    int sceneId,
-    AssignVisualizerRequest request,
-    CancellationToken cancellationToken)
-    {
-        var managerId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(managerId))
-        {
-            return Unauthorized();
-        }
-
-        var result = await assignVisualizer.HandleAsync(
-            orderId,
-            sceneId,
-            request.VisualizerId,
-            managerId,
-            cancellationToken);
-
-        return result.Status switch
-        {
-            AssignVisualizerStatus.Success => StatusCode(
-                StatusCodes.Status201Created,
-                new { id = result.AssignmentId }),
-
-            AssignVisualizerStatus.NotFound => NotFound(),
-
-            AssignVisualizerStatus.InvalidState => Conflict(new
-            {
-                message = "The order or scene is not ready for assignment."
-            }),
-
-            AssignVisualizerStatus.InvalidVisualizer => BadRequest(new
-            {
-                message = "The user must have the Visualizer role."
-            }),
-
-            AssignVisualizerStatus.AlreadyAssigned => Conflict(new
-            {
-                message = "The scene already has an active assignment."
-            }),
-
-            _ => throw new InvalidOperationException(
-                "Unexpected assignment result.")
-        };
-    }
+        int orderId, int sceneId, AssignVisualizerRequest request,
+        [FromServices] AssignVisualizerHandler handler, CancellationToken ct) =>
+        ToActionResult(
+            await handler.HandleAsync(orderId, sceneId, request.VisualizerId, CurrentUserId, ct),
+            created: true);
 
     [HttpPost("{sceneId:int}/requirements")]
     public async Task<IActionResult> AddRequirements(
-    int orderId,
-    int sceneId,
-    AddSceneRequirementsRequest request,
-    CancellationToken cancellationToken)
-    {
-        var managerId = User.FindFirstValue(
-            ClaimTypes.NameIdentifier);
+        int orderId, int sceneId, AddSceneRequirementsRequest request,
+        [FromServices] AddSceneRequirementsHandler handler, CancellationToken ct) =>
+        ToActionResult(
+            await handler.HandleAsync(orderId, sceneId, request.Requirements, CurrentUserId, ct),
+            created: true);
 
-        if (string.IsNullOrWhiteSpace(managerId))
-        {
-            return Unauthorized();
-        }
-
-        var result = await addRequirements.HandleAsync(
-            orderId,
-            sceneId,
-            request.Requirements,
-            managerId,
-            cancellationToken);
-
-        return result.Status switch
-        {
-            AddSceneRequirementsStatus.Success => StatusCode(
-                StatusCodes.Status201Created,
-                new
-                {
-                    id = result.RevisionId,
-                    versionNumber = result.VersionNumber
-                }),
-
-            AddSceneRequirementsStatus.NotFound => NotFound(),
-
-            AddSceneRequirementsStatus.InvalidState => Conflict(new
-            {
-                message = "Requirements cannot be changed in the current state."
-            }),
-
-            AddSceneRequirementsStatus.Conflict => Conflict(new
-            {
-                message = "Requirements were updated concurrently. Reload and retry."
-            }),
-
-            _ => throw new InvalidOperationException(
-                "Unexpected requirements result.")
-        };
-    }
-
+    /// <summary>Latest assessment with its saved prediction. Does not run the ML model.</summary>
     [HttpGet("{sceneId:int}/assessment")]
     public async Task<IActionResult> GetAssessment(
-    int orderId,
-    int sceneId,
-    CancellationToken cancellationToken)
-    {
-        var managerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        int orderId, int sceneId, [FromServices] GetSceneAssessmentHandler handler, CancellationToken ct) =>
+        OkOrNotFound(await handler.HandleAsync(orderId, sceneId, CurrentUserId, ct));
 
-        if (string.IsNullOrWhiteSpace(managerId))
-        {
-            return Unauthorized();
-        }
-
-        var assessment = await getSceneAssessment.HandleAsync(
-            orderId, sceneId, managerId, cancellationToken);
-
-        if (assessment is null)
-        {
-            return NotFound();
-        }
-
-        return Ok(assessment);
-    }
-
+    /// <summary>Runs the active ML model once and saves the prediction; repeated calls return the same one.</summary>
     [HttpPost("{sceneId:int}/predictions")]
     public async Task<IActionResult> SavePrediction(
-    int orderId,
-    int sceneId,
-    [FromServices] SaveScenePredictionHandler handler,
-    CancellationToken cancellationToken)
-    {
-        var managerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-
-        if (string.IsNullOrWhiteSpace(managerId))
-        {
-            return Unauthorized();
-        }
-
-        var result = await handler.HandleAsync(
-            orderId, sceneId, managerId, cancellationToken);
-
-        return result.Status switch
-        {
-            SaveScenePredictionStatus.Success => Ok(new
-            {
-                id = result.PredictionId,
-                predictedHours = result.PredictedHours
-            }),
-
-            SaveScenePredictionStatus.AssessmentNotFound => NotFound(),
-
-            SaveScenePredictionStatus.ModelNotRegistered => StatusCode(
-                StatusCodes.Status503ServiceUnavailable,
-                new { message = "The prediction model is not registered." }),
-
-            _ => throw new InvalidOperationException(
-                "Unexpected prediction result.")
-        };
-    }
+        int orderId, int sceneId, [FromServices] SaveScenePredictionHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(orderId, sceneId, CurrentUserId, ct));
 
     [HttpPost("{sceneId:int}/plan-approvals")]
     public async Task<IActionResult> ApprovePlan(
-    int orderId,
-    int sceneId,
-    ApproveScenePlanRequest request,
-    [FromServices] ApproveScenePlanHandler handler,
-    CancellationToken cancellationToken)
-    {
-        var managerId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        int orderId, int sceneId, ApproveScenePlanRequest request,
+        [FromServices] ApproveScenePlanHandler handler, CancellationToken ct) =>
+        ToActionResult(
+            await handler.HandleAsync(
+                orderId, sceneId, CurrentUserId,
+                request.PredictionId, request.ApprovedHours, request.AdjustmentReason, ct),
+            created: true);
 
-        if (string.IsNullOrWhiteSpace(managerId))
-        {
-            return Unauthorized();
-        }
-
-        var result = await handler.HandleAsync(
-            orderId,
-            sceneId,
-            managerId,
-            request.PredictionId,
-            request.ApprovedHours,
-            request.AdjustmentReason,
-            cancellationToken);
-
-        return result.Status switch
-        {
-            ApproveScenePlanStatus.Success => StatusCode(
-                StatusCodes.Status201Created,
-                new { id = result.ApprovalId }),
-
-            ApproveScenePlanStatus.NotFound => NotFound(),
-
-            ApproveScenePlanStatus.InvalidState => Conflict(new
-            {
-                message = "The scene is not awaiting plan approval."
-            }),
-
-            ApproveScenePlanStatus.InvalidHours => BadRequest(new
-            {
-                message = "Approved hours must be greater than zero."
-            }),
-
-            ApproveScenePlanStatus.AdjustmentReasonRequired => BadRequest(new
-            {
-                message = "An adjustment reason is required when approved hours differ from the prediction."
-            }),
-
-            _ => throw new InvalidOperationException(
-                "Unexpected plan approval result.")
-        };
-    }
+    /// <summary>Removes an unfinished scene from the order; the order can then complete without it.</summary>
+    [HttpPost("{sceneId:int}/cancel")]
+    public async Task<IActionResult> Cancel(
+        int orderId, int sceneId, CancelSceneRequest request,
+        [FromServices] CancelSceneHandler handler, CancellationToken ct) =>
+        ToActionResult(await handler.HandleAsync(orderId, sceneId, CurrentUserId, request.Reason, ct));
 }

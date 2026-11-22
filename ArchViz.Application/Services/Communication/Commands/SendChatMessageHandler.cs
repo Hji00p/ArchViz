@@ -9,6 +9,7 @@ public sealed class SendChatMessageHandler(
     IOrderRepository orders,
     ChatParticipants chatParticipants,
     ICommunicationRepository communication,
+    Notifier notifier,
     IUnitOfWork unitOfWork)
 {
     public async Task<OperationResult> HandleAsync(
@@ -36,12 +37,15 @@ public sealed class SendChatMessageHandler(
 
         var message = new ChatMessage(orderId, sceneId, userId, content);
         communication.AddMessage(message);
-        communication.AddNotifications(participants
-            .Where(participantId => participantId != userId)
-            .Select(participantId => new Notification(participantId, "New message", orderId, sceneId)));
+        notifier.Notify(
+            participants.Where(participantId => participantId != userId),
+            sceneId is null ? "New message in the order chat" : "New message in the scene chat",
+            orderId, sceneId);
+        notifier.Stage();
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await notifier.PublishAsync(cancellationToken);
 
         return OperationResult.Success(message.Id);
     }

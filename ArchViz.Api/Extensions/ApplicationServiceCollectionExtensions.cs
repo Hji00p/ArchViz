@@ -25,6 +25,9 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<SceneAccess>();
         services.AddScoped<ChatParticipants>();
 
+        // One Notifier per request, shared by the handler that stages and publishes.
+        services.AddScoped<Notifier>();
+
         return services;
     }
 }

@@ -22,6 +22,10 @@ public sealed class RevisionRequest
     public DateTimeOffset? ClassifiedAt { get; private set; }
     public int? RequirementsRevisionId { get; private set; }
 
+    /// <summary>The render version that delivered this fix.</summary>
+    public int? ResolvedByRenderVersionId { get; private set; }
+    public DateTimeOffset? ResolvedAt { get; private set; }
+
     private RevisionRequest() { }
 
     public RevisionRequest(int renderVersionId, string requestedById, string comment, bool isInternal)
@@ -32,6 +36,14 @@ public sealed class RevisionRequest
         IsInternal = isInternal;
         CreatedAt = DateTimeOffset.UtcNow;
     }
+
+    /// <summary>
+    /// A fix is still expected: internal requests and client corrections stay open until
+    /// the next render. A scope change is handled by new requirements, not by a render.
+    /// </summary>
+    public bool AwaitsRender =>
+        ResolvedByRenderVersionId is null &&
+        (IsInternal || Classification == RevisionClassification.Correction);
 
     public void Classify(RevisionClassification classification, string managerId,
         string reason, int? requirementsRevisionId)
@@ -46,5 +58,16 @@ public sealed class RevisionRequest
         ClassifiedById = managerId;
         ClassifiedAt = DateTimeOffset.UtcNow;
         RequirementsRevisionId = requirementsRevisionId;
+    }
+
+    public void Resolve(int renderVersionId)
+    {
+        if (!AwaitsRender)
+        {
+            throw new DomainException("This request does not wait for a new render.");
+        }
+
+        ResolvedByRenderVersionId = renderVersionId;
+        ResolvedAt = DateTimeOffset.UtcNow;
     }
 }

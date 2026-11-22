@@ -13,6 +13,16 @@ public sealed class SceneAssignmentRepository(ArchVizDbContext db) : ISceneAssig
             assignment => assignment.VisualizerId == visualizerId, cancellationToken);
     }
 
+    public Task<bool> IsActiveVisualizerInOrderAsync(
+        int orderId, string visualizerId, CancellationToken cancellationToken)
+    {
+        return db.SceneAssignments.AnyAsync(
+            assignment => assignment.VisualizerId == visualizerId &&
+                          assignment.EndedAt == null &&
+                          db.Scenes.Any(scene => scene.Id == assignment.SceneId && scene.OrderId == orderId),
+            cancellationToken);
+    }
+
     public Task<SceneAssignment?> GetActiveAsync(int sceneId, CancellationToken cancellationToken)
     {
         return Active(sceneId).SingleOrDefaultAsync(cancellationToken);

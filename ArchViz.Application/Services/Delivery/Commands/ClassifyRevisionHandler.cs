@@ -1,3 +1,4 @@
+using ArchViz.Application.Communication;
 using ArchViz.Application.Common;
 using ArchViz.Application.Orders;
 using ArchViz.Application.Scenes;
@@ -8,7 +9,9 @@ namespace ArchViz.Application.Delivery;
 public sealed class ClassifyRevisionHandler(
     IOrderRepository orders,
     ISceneRepository scenes,
+    ISceneAssignmentRepository assignments,
     IDeliveryRepository delivery,
+    Notifier notifier,
     IUnitOfWork unitOfWork)
 {
     public async Task<OperationResult> HandleAsync(
@@ -64,8 +67,18 @@ public sealed class ClassifyRevisionHandler(
 
         revision.Classify(parsed.Value, managerId, reason, requirementsRevisionId);
 
+        notifier.Notify(
+            await assignments.GetActiveVisualizerIdsAsync(sceneId, cancellationToken),
+            parsed == RevisionClassification.ScopeChange
+                ? $"Scope of scene \"{scene.Name}\" changed. Assess the new requirements."
+                : $"Client correction for scene \"{scene.Name}\" is confirmed. Upload a fixed render.",
+            orderId, sceneId);
+
+        notifier.Stage();
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+
+        await notifier.PublishAsync(cancellationToken);
 
         return OperationResult.Success();
     }

@@ -1,82 +1,77 @@
 ﻿using ArchViz.Application.Estimation;
 using ArchViz.Domain.Estimation;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 
 namespace ArchViz.Infrastructure.Persistence;
 
-public sealed class EstimationRepository(
-    ArchVizDbContext db) : IEstimationRepository
+public sealed class EstimationRepository(ArchVizDbContext db) : IEstimationRepository
 {
-    public Task<MLModelVersion?> GetModelVersionAsync(
-        string version,
-        CancellationToken cancellationToken)
+    public Task<MLModelVersion?> GetActiveModelVersionAsync(CancellationToken cancellationToken)
     {
         return db.MLModelVersions
             .AsNoTracking()
-            .SingleOrDefaultAsync(
-                model => model.Version == version,
-                cancellationToken);
+            .SingleOrDefaultAsync(model => model.IsActive, cancellationToken);
     }
+
+    public Task<MLModelVersion?> GetModelVersionByIdAsync(int id, CancellationToken cancellationToken)
+    {
+        return db.MLModelVersions.SingleOrDefaultAsync(model => model.Id == id, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<MLModelVersion>> GetActiveModelVersionsForUpdateAsync(
+        CancellationToken cancellationToken)
+    {
+        return await db.MLModelVersions.Where(model => model.IsActive).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ModelVersionResponse>> ListModelVersionsAsync(
+        CancellationToken cancellationToken)
+    {
+        return await db.MLModelVersions
+            .OrderByDescending(model => model.TrainedAt)
+            .Select(model => new ModelVersionResponse(
+                model.Id, model.Version, model.TrainedAt, model.Mae, model.Rmse,
+                model.ModelPath, model.IsActive))
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<bool> ModelVersionExistsAsync(string version, CancellationToken cancellationToken)
+    {
+        return db.MLModelVersions.AnyAsync(model => model.Version == version, cancellationToken);
+    }
+
+    public void AddModelVersion(MLModelVersion modelVersion) => db.MLModelVersions.Add(modelVersion);
 
     public Task<MLPrediction?> GetPredictionAsync(
-    int assessmentId,
-    int modelVersionId,
-    CancellationToken cancellationToken)
+        int assessmentId, int modelVersionId, CancellationToken cancellationToken)
     {
         return db.MLPredictions
             .AsNoTracking()
             .SingleOrDefaultAsync(
-                prediction =>
-                    prediction.AssessmentId == assessmentId &&
-                    prediction.ModelVersionId == modelVersionId,
+                prediction => prediction.AssessmentId == assessmentId &&
+                              prediction.ModelVersionId == modelVersionId,
                 cancellationToken);
     }
 
-    public async Task<MLPrediction> AddPredictionAsync(
-    MLPrediction prediction,
-    CancellationToken cancellationToken)
-    {
-        db.MLPredictions.Add(prediction);
-
-        try
-        {
-            await db.SaveChangesAsync(cancellationToken);
-            return prediction;
-        }
-        catch (DbUpdateException exception)
-            when (exception.InnerException is PostgresException postgres &&
-                  postgres.SqlState == PostgresErrorCodes.UniqueViolation &&
-                  postgres.ConstraintName ==
-                      "IX_MLPredictions_AssessmentId_ModelVersionId")
-        {
-            db.Entry(prediction).State = EntityState.Detached;
-
-            var existing = await GetPredictionAsync(
-                prediction.AssessmentId,
-                prediction.ModelVersionId,
-                cancellationToken);
-
-            if (existing is null)
-            {
-                throw;
-            }
-
-            return existing;
-        }
-    }
-
-    public Task<MLPrediction?> GetPredictionByIdAsync(
-    int predictionId,
-    CancellationToken cancellationToken)
+    public Task<MLPrediction?> GetPredictionByIdAsync(int predictionId, CancellationToken cancellationToken)
     {
         return db.MLPredictions
             .AsNoTracking()
-            .SingleOrDefaultAsync(
-                prediction => prediction.Id == predictionId,
-                cancellationToken);
+            .SingleOrDefaultAsync(prediction => prediction.Id == predictionId, cancellationToken);
     }
 
-    
+    public Task<SavedPredictionResponse?> GetLatestPredictionAsync(
+        int assessmentId, CancellationToken cancellationToken)
+    {
+        return (
+            from prediction in db.MLPredictions
+            join model in db.MLModelVersions on prediction.ModelVersionId equals model.Id
+            where prediction.AssessmentId == assessmentId
+            orderby prediction.Id descending
+            select new SavedPredictionResponse(
+                prediction.Id, prediction.PredictedHours, model.Version, prediction.CreatedAt)
+        ).FirstOrDefaultAsync(cancellationToken);
+    }
 
+    public void AddPrediction(MLPrediction prediction) => db.MLPredictions.Add(prediction);
 }

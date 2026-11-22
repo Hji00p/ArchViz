@@ -1,38 +1,40 @@
+using ArchViz.Application.Common;
+using ArchViz.Application.Communication;
 using ArchViz.Domain.Orders;
 
 namespace ArchViz.Application.Orders;
 
+/// <summary>A manager takes a free order from the queue: Submitted → InPlanning.</summary>
 public sealed class ClaimOrderHandler(
-    IOrderRepository orders)
+    IOrderRepository orders,
+    Notifier notifier,
+    IUnitOfWork unitOfWork)
 {
-    public async Task<ClaimOrderResult> HandleAsync(
-        int orderId,
-        string managerId,
-        CancellationToken cancellationToken)
+    public async Task<OperationResult> HandleAsync(
+        int orderId, string managerId, CancellationToken cancellationToken)
     {
-        var order = await orders.GetByIdAsync(
-            orderId,
-            cancellationToken);
-
+        var order = await orders.GetByIdAsync(orderId, cancellationToken);
         if (order is null)
         {
-            return ClaimOrderResult.NotFound;
+            return OperationResult.NotFound();
         }
 
-        if (order.Status != OrderStatus.Submitted ||
-            order.ManagerId is not null)
+        if (order.Status != OrderStatus.Submitted || order.ManagerId is not null)
         {
-            return ClaimOrderResult.Unavailable;
+            return OperationResult.Conflict("The order is no longer available to claim.");
         }
 
-        order.Claim(managerId);
+        // The conditional UPDATE decides the race between two managers.
+        if (!await orders.TryClaimAsync(orderId, managerId, cancellationToken))
+        {
+            return OperationResult.Conflict("Another manager has just claimed this order.");
+        }
 
-        var saved = await orders.TrySaveClaimAsync(
-            order,
-            cancellationToken);
+        notifier.Notify(order.ClientId, "A manager has taken your order", orderId);
+        notifier.Stage();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await notifier.PublishAsync(cancellationToken);
 
-        return saved
-            ? ClaimOrderResult.Success
-            : ClaimOrderResult.Unavailable;
+        return OperationResult.Success();
     }
 }
