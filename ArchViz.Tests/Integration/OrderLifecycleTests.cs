@@ -318,6 +318,25 @@ public sealed class OrderLifecycleTests : ApiTestBase
     }
 
     [Test]
+    public async Task Client_reads_the_scene_list_of_own_order_but_cannot_change_scenes()
+    {
+        var setup = await PlannedSceneAsync();
+        var otherClient = await CreateUserAsync();
+
+        var scenes = await setup.Client.Client.GetAsync($"/api/orders/{setup.OrderId}/scenes");
+        await ExpectAsync(scenes, HttpStatusCode.OK);
+        Assert.That(Items(await ReadAsync(scenes)).Single().GetProperty("id").GetInt32(), Is.EqualTo(setup.SceneId));
+
+        await ExpectAsync(await otherClient.Client.GetAsync($"/api/orders/{setup.OrderId}/scenes"), HttpStatusCode.NotFound);
+        await ExpectAsync(
+            await setup.Client.Client.PostAsJsonAsync($"/api/orders/{setup.OrderId}/scenes", new { name = "Hall" }),
+            HttpStatusCode.Forbidden);
+        await ExpectAsync(
+            await setup.Client.Client.GetAsync(ScenePath(setup, "assessment")),
+            HttpStatusCode.Forbidden);
+    }
+
+    [Test]
     public async Task Client_uploads_materials_that_the_assigned_visualizer_can_read()
     {
         var setup = await PlannedSceneAsync();
