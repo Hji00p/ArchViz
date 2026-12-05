@@ -1,0 +1,36 @@
+.revisions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.revisions li {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.8rem 1rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.revisions li.open {
+  border-left: 3px solid var(--warning);
+}
+p {
+  margin: 0;
+}
+button {
+  justify-self: start;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.who {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.spacer {
+  flex: 1;
+}

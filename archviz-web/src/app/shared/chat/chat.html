@@ -1,0 +1,85 @@
+<section class="card chat" [class.collapsed]="collapsed()">
+  <header class="head">
+    <button
+      type="button"
+      class="toggle"
+      [attr.aria-expanded]="!collapsed()"
+      [attr.aria-controls]="bodyId"
+      (click)="toggle()"
+    >
+      <span class="icon" aria-hidden="true">
+        <app-icon name="chat" />
+      </span>
+      <span class="titles">
+        <span class="title">{{ title() }}</span>
+        <span class="sub">
+          @if (collapsed() && last(); as message) {
+            <span class="preview"
+              >{{ message.senderId === myId() ? 'You: ' : '' }}{{ message.content }}</span
+            >
+          } @else {
+            {{ countLabel() }}
+          }
+        </span>
+      </span>
+      <span class="chevron" aria-hidden="true">
+        <app-icon name="chevron-down" />
+      </span>
+    </button>
+    @if (!collapsed()) {
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="load()"
+        [class.spin]="loading()"
+        aria-label="Refresh messages"
+        title="Refresh"
+      >
+        <app-icon name="refresh" />
+      </button>
+    }
+  </header>
+
+  <div class="body" [id]="bodyId" [inert]="collapsed()">
+    <div class="inner">
+      @if (error()) {
+        <div class="alert error">{{ error() }}</div>
+      }
+
+      <ul class="messages" #list>
+        @if (hasMore()) {
+          <li class="older">
+            <button type="button" class="link" (click)="loadOlder()">Show older messages</button>
+          </li>
+        }
+        @for (message of messages(); track message.id) {
+          <li [class.mine]="message.senderId === myId()">
+            <div class="bubble pre">{{ message.content }}</div>
+            <span class="muted small">{{ message.sentAt | date: 'short' }}</span>
+          </li>
+        } @empty {
+          <li class="empty">
+            {{ readOnly() ? 'No messages here.' : 'No messages yet. Say hello.' }}
+          </li>
+        }
+      </ul>
+
+      @if (!readOnly()) {
+        <form class="compose" (ngSubmit)="send()">
+          <input
+            name="content"
+            [(ngModel)]="draft"
+            placeholder="Write a message…"
+            maxlength="4000"
+            aria-label="Message"
+            autocomplete="off"
+          />
+          <button type="submit" [disabled]="!draft.trim() || sending()" aria-label="Send message">
+            <app-icon name="send" [size]="16" />
+            <span>Send</span>
+          </button>
+        </form>
+      }
+    </div>
+  </div>
+</section>

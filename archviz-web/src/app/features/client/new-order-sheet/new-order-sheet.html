@@ -1,0 +1,74 @@
+<div class="scrim" (click)="close()"></div>
+<aside class="sheet" role="dialog" aria-modal="true" aria-labelledby="new-order-title">
+  <form class="form" (ngSubmit)="submit()">
+    <div class="sheet-head">
+      <div>
+        <p class="eyebrow">New order</p>
+        <h2 id="new-order-title">What should we render?</h2>
+      </div>
+      <button type="button" class="close" (click)="close()" aria-label="Close">
+        <app-icon name="close" />
+      </button>
+    </div>
+
+    <label>
+      Title
+      <input
+        name="title"
+        [(ngModel)]="title"
+        maxlength="200"
+        required
+        placeholder="Riverside apartment: kitchen and living room"
+      />
+    </label>
+
+    <label>
+      Brief
+      <textarea
+        name="description"
+        [(ngModel)]="description"
+        rows="9"
+        maxlength="10000"
+        required
+        placeholder="What should be visualised: rooms, style, views, deadlines…"
+      ></textarea>
+    </label>
+
+    <div class="prompts">
+      <span class="muted small">Add to the brief:</span>
+      @for (prompt of prompts; track prompt.label) {
+        <button
+          type="button"
+          class="prompt"
+          [class.used]="isUsed(prompt.line)"
+          (click)="addLine(prompt.line)"
+        >
+          + {{ prompt.label }}
+        </button>
+      }
+    </div>
+
+    <div class="tip">
+      <strong>What happens next</strong>
+      <ol>
+        <li>A manager takes the order and splits it into scenes.</li>
+        <li>Each scene gets an estimate of hours before work starts.</li>
+        <li>You review the renders here and accept them or ask for changes.</li>
+      </ol>
+      <span class="muted small"
+        >Drawings and references are added on the order page once it is created.</span
+      >
+    </div>
+
+    @if (error()) {
+      <div class="alert error">{{ error() }}</div>
+    }
+
+    <div class="sheet-foot">
+      <button type="button" class="secondary" (click)="close()">Cancel</button>
+      <button type="submit" [disabled]="busy() || !title.trim() || !description.trim()">
+        {{ busy() ? 'Submitting…' : 'Submit order' }}
+      </button>
+    </div>
+  </form>
+</aside>

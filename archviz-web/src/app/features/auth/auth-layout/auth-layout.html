@@ -1,0 +1,24 @@
+<div class="auth">
+  <aside class="art">
+    <img [src]="src()" [srcset]="srcset()" sizes="(min-width: 960px) 50vw, 100vw" alt="" />
+    <div class="shade"></div>
+    <a class="brand" routerLink="/">Plan<span>light</span></a>
+    <div class="art__text">
+      <p class="eyebrow">{{ appName }}</p>
+      <p class="quote">
+        Renders from your drawings, with the hours fixed for each room before work starts.
+      </p>
+    </div>
+  </aside>
+
+  <section class="panel">
+    <div class="top">
+      <a class="back" routerLink="/"><span aria-hidden="true">←</span> Back to the site</a>
+      <app-theme-toggle />
+    </div>
+    <div class="form-wrap">
+      <ng-content />
+    </div>
+    <p class="foot">© {{ year }} {{ appName }}</p>
+  </section>
+</div>

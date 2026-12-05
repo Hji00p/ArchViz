@@ -1,0 +1,4 @@
+/* Role checkboxes sit in a row in the table and read as normal text, not as form labels */
+.role {
+  font-weight: 400;
+}

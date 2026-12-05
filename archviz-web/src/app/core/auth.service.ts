@@ -1,7 +1,17 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, finalize, firstValueFrom, map, Observable, of, shareReplay, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  finalize,
+  firstValueFrom,
+  map,
+  Observable,
+  of,
+  shareReplay,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { AuthTokens, CurrentUser, Role } from './models';
 
 const TOKENS_KEY = 'archviz.tokens';
@@ -35,13 +45,17 @@ export class AuthService {
   }
 
   async login(email: string, password: string): Promise<void> {
-    const tokens = await firstValueFrom(this.http.post<AuthTokens>('/api/auth/login', { email, password }));
+    const tokens = await firstValueFrom(
+      this.http.post<AuthTokens>('/api/auth/login', { email, password }),
+    );
     this.setTokens(tokens);
     await this.loadUser();
   }
 
   register(email: string, password: string): Promise<{ userId: string }> {
-    return firstValueFrom(this.http.post<{ userId: string }>('/api/auth/register', { email, password }));
+    return firstValueFrom(
+      this.http.post<{ userId: string }>('/api/auth/register', { email, password }),
+    );
   }
 
   forgotPassword(email: string): Promise<void> {
@@ -49,7 +63,9 @@ export class AuthService {
   }
 
   resetPassword(email: string, token: string, newPassword: string): Promise<void> {
-    return firstValueFrom(this.http.post<void>('/api/auth/reset-password', { email, token, newPassword }));
+    return firstValueFrom(
+      this.http.post<void>('/api/auth/reset-password', { email, token, newPassword }),
+    );
   }
 
   confirmEmail(userId: string, token: string): Promise<void> {
@@ -97,7 +113,10 @@ export class AuthService {
   logout(): void {
     const refreshToken = this.tokens()?.refreshToken;
     if (refreshToken) {
-      this.http.post('/api/auth/logout', { refreshToken }).pipe(catchError(() => of(null))).subscribe();
+      this.http
+        .post('/api/auth/logout', { refreshToken })
+        .pipe(catchError(() => of(null)))
+        .subscribe();
     }
 
     this.clear();
@@ -141,6 +160,10 @@ function read<T>(key: string): T | null {
 }
 
 /** Used by the interceptor: retries a request once with a renewed token. */
-export function renewAndRetry<T>(auth: AuthService, retry: (token: string) => Observable<T>, fail: () => Observable<T>) {
+export function renewAndRetry<T>(
+  auth: AuthService,
+  retry: (token: string) => Observable<T>,
+  fail: () => Observable<T>,
+) {
   return auth.refresh().pipe(switchMap((token) => (token ? retry(token) : fail())));
 }

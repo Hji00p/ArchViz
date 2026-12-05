@@ -1,0 +1,8 @@
+.changes {
+  display: block;
+  max-width: 420px;
+  overflow-wrap: anywhere;
+}
+.id-field {
+  width: 6rem;
+}

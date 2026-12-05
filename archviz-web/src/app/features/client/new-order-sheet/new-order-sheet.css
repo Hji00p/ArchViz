@@ -1,0 +1,109 @@
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(0 0 0 / 45%);
+  backdrop-filter: blur(2px);
+  animation: fade 0.3s var(--ease) both;
+}
+.sheet {
+  position: fixed;
+  z-index: 41;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(520px, 100%);
+  overflow-y: auto;
+  background: var(--bg);
+  border-left: 1px solid var(--border);
+  padding: 1.5rem;
+  box-shadow: -20px 0 60px rgb(0 0 0 / 25%);
+  animation: slide 0.45s var(--ease) both;
+}
+.sheet .form {
+  gap: 1rem;
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+.sheet-head h2 {
+  font: 400 1.9rem/1.1 var(--font-display);
+  margin: 0;
+}
+.eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 0.4rem;
+}
+.close {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--border);
+}
+.prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: -0.4rem;
+}
+.prompt {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px dashed var(--border);
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+}
+.prompt:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+  filter: none;
+}
+.prompt.used {
+  border-style: solid;
+  color: var(--text-muted);
+}
+.tip {
+  border-radius: 12px;
+  background: var(--surface-muted);
+  padding: 0.9rem 1rem;
+  font-size: 0.88rem;
+}
+.tip ol {
+  margin: 0.4rem 0 0.5rem;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.2rem;
+  color: var(--text-muted);
+}
+.sheet-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  position: sticky;
+  bottom: -1.5rem;
+  padding: 1rem 0 1.5rem;
+  margin-bottom: -1.5rem;
+  background: var(--bg);
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes slide {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}

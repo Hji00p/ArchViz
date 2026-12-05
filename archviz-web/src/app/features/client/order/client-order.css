@@ -1,0 +1,14 @@
+/* A scene that waits for the client's review is marked in the scene chips. */
+.dot-new {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--warning);
+  box-shadow: 0 0 0 3px var(--warning-soft);
+}
+.scene-status {
+  margin-bottom: 0.75rem;
+}
+.feedback {
+  margin-top: 0.75rem;
+}

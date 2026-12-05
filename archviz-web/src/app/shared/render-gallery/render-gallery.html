@@ -1,0 +1,119 @@
+@if (error()) {
+  <div class="alert error">{{ error() }}</div>
+}
+@if (current(); as render) {
+  <div class="viewer">
+    <div class="stage">
+      @if (previews()[render.id]; as url) {
+        @for (shown of [render.id]; track shown) {
+          <img
+            [src]="url"
+            [alt]="'Render version ' + render.versionNumber"
+            (click)="full.set(true)"
+          />
+        }
+      } @else if (previewable(render) && !failed()[render.id]) {
+        <div class="skeleton fill"></div>
+      } @else {
+        <div class="noview">
+          <strong>{{ render.fileName }}</strong>
+          <span>No preview for {{ render.contentType }}. Download the file to view it.</span>
+        </div>
+      }
+      <div class="top">
+        <span class="tag">v{{ render.versionNumber }}</span>
+        <app-status [status]="render.status" />
+        <span class="spacer"></span>
+        <button
+          type="button"
+          class="ghost"
+          (click)="download(render)"
+          aria-label="Download this version"
+          title="Download"
+        >
+          <app-icon name="download" />
+        </button>
+        @if (previews()[render.id]) {
+          <button
+            type="button"
+            class="ghost"
+            (click)="full.set(true)"
+            aria-label="Open full screen"
+            title="Full screen"
+          >
+            <app-icon name="expand" />
+          </button>
+        }
+      </div>
+      <div class="bottom">
+        {{ render.fileName }} · uploaded {{ render.uploadedAt | date: 'd MMM, HH:mm' }}
+      </div>
+    </div>
+
+    @if (renders().length > 1) {
+      <div class="strip" role="listbox" aria-label="Versions">
+        @for (item of renders(); track item.id) {
+          <button
+            type="button"
+            role="option"
+            class="thumb"
+            [class.active]="item.id === render.id"
+            [attr.aria-selected]="item.id === render.id"
+            (click)="choose(item)"
+          >
+            @if (previews()[item.id]; as url) {
+              <img [src]="url" alt="" />
+            } @else {
+              <span class="ph"></span>
+            }
+            <span class="v">v{{ item.versionNumber }}</span>
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (full() && previews()[render.id]; as url) {
+    <dialog
+      #lightbox
+      class="lightbox"
+      [attr.aria-label]="'Render version ' + render.versionNumber"
+      (click)="full.set(false)"
+      (cancel)="$event.preventDefault(); full.set(false)"
+    >
+      <img
+        [src]="url"
+        [alt]="'Render version ' + render.versionNumber"
+        (click)="$event.stopPropagation()"
+      />
+      <div class="lb-bar" (click)="$event.stopPropagation()">
+        <button
+          type="button"
+          class="ghost"
+          (click)="step(-1)"
+          [disabled]="index() === 0"
+          aria-label="Previous version"
+        >
+          ←
+        </button>
+        <span>v{{ render.versionNumber }} · {{ index() + 1 }} of {{ renders().length }}</span>
+        <button
+          type="button"
+          class="ghost"
+          (click)="step(1)"
+          [disabled]="index() === renders().length - 1"
+          aria-label="Next version"
+        >
+          →
+        </button>
+        <button type="button" class="ghost" (click)="full.set(false)" aria-label="Close">✕</button>
+      </div>
+    </dialog>
+  }
+} @else {
+  <app-empty
+    icon="image"
+    title="No renders yet"
+    text="Versions appear here as soon as they are uploaded."
+  />
+}

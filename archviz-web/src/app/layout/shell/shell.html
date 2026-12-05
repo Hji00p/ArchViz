@@ -1,0 +1,55 @@
+<header [class.is-scrolled]="scrolled()">
+  <div class="bar">
+    <a class="brand" [routerLink]="auth.homePath()">Plan<span>light</span></a>
+
+    <nav class="links" aria-label="Main">
+      @if (auth.hasRole('Client')) {
+        <a routerLink="/client/orders" routerLinkActive="active">My orders</a>
+      }
+      @if (auth.hasRole('Manager')) {
+        <a routerLink="/manager/queue" routerLinkActive="active">Queue</a>
+        <a routerLink="/manager/orders" routerLinkActive="active">Managed orders</a>
+        <a routerLink="/manager/requests" routerLinkActive="active">Requests</a>
+      }
+      @if (auth.hasRole('Visualizer')) {
+        <a routerLink="/visualizer/scenes" routerLinkActive="active">My scenes</a>
+      }
+      @if (auth.hasRole('Admin')) {
+        <a routerLink="/admin/users" routerLinkActive="active">Users</a>
+        <a routerLink="/admin/models" routerLinkActive="active">ML models</a>
+        <a routerLink="/admin/audit" routerLinkActive="active">Audit</a>
+      }
+    </nav>
+
+    <div class="tools">
+      <a
+        routerLink="/notifications"
+        routerLinkActive="active"
+        class="icon-btn bell"
+        [attr.aria-label]="'Notifications, ' + notifications.unread() + ' unread'"
+      >
+        <app-icon name="bell" />
+        @if (notifications.unread() > 0) {
+          <span class="count">{{ notifications.unread() }}</span>
+        }
+      </a>
+      <app-theme-toggle />
+      <span class="user" [title]="auth.user()?.email ?? ''">
+        <span class="avatar" aria-hidden="true">{{ initial() }}</span>
+        <span class="email">{{ auth.user()?.email }}</span>
+      </span>
+      <button class="secondary signout" (click)="auth.logout()">Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+@if (toast(); as item) {
+  <div class="toast card" role="status">
+    <strong>{{ item.title }}</strong>
+    <button class="link small" (click)="toast.set(null)">Dismiss</button>
+  </div>
+}

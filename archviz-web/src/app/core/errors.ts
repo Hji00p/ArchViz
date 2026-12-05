@@ -13,7 +13,11 @@ export function errorMessage(error: unknown): string {
     return 'The server is not reachable. Check that the API is running.';
   }
 
-  const body = error.error as { detail?: string; title?: string; errors?: Record<string, string[]> } | null;
+  const body = error.error as {
+    detail?: string;
+    title?: string;
+    errors?: Record<string, string[]>;
+  } | null;
   if (body?.errors) {
     return Object.values(body.errors).flat().join(' ');
   }
@@ -34,4 +38,10 @@ export function errorMessage(error: unknown): string {
     default:
       return body?.title ?? `Request failed (${error.status}).`;
   }
+}
+
+/** Some reads answer 404 when there is simply nothing yet (no assessment, no plan); that becomes null. */
+export function notFoundAsNull(error: unknown): null {
+  if (error instanceof HttpErrorResponse && error.status === 404) return null;
+  throw error;
 }

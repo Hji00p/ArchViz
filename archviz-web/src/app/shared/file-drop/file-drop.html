@@ -1,0 +1,33 @@
+<div
+  class="drop"
+  role="button"
+  tabindex="0"
+  [class.over]="over()"
+  [class.busy]="busy()"
+  [attr.aria-disabled]="disabled() || busy()"
+  [attr.aria-label]="label() + '. ' + hint()"
+  (click)="browse()"
+  (keydown.enter)="browse()"
+  (keydown.space)="$event.preventDefault(); browse()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="over.set(false)"
+  (drop)="onDrop($event)"
+>
+  <span class="icon" aria-hidden="true">
+    @if (busy()) {
+      <span class="spinner"></span>
+    } @else {
+      <app-icon name="upload" [size]="22" />
+    }
+  </span>
+  <span class="text">
+    @if (busy()) {
+      <strong>Uploading {{ fileName() }}…</strong>
+    } @else {
+      <strong>{{ label() }}</strong>
+      <span>Drop a file here or <u>browse</u></span>
+    }
+    <small>{{ hint() }}</small>
+  </span>
+  <input #picker type="file" [attr.accept]="accept() || null" (change)="onPick($event)" hidden />
+</div>

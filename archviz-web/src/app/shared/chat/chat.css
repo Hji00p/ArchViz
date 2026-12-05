@@ -1,0 +1,220 @@
+.chat {
+  padding: 0;
+  overflow: hidden;
+}
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.9rem 0.75rem 0.75rem;
+}
+.toggle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  text-align: left;
+  background: none;
+  border: 0;
+  color: var(--text);
+  padding: 0.35rem;
+  border-radius: 10px;
+}
+.toggle:hover:not(:disabled) {
+  background: var(--surface-muted);
+  filter: none;
+}
+.toggle:active:not(:disabled) {
+  transform: none;
+}
+.icon {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.icon svg {
+  width: 18px;
+  height: 18px;
+}
+.titles {
+  display: grid;
+  min-width: 0;
+}
+.title {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+.sub {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.preview {
+  animation: fade 0.35s var(--ease);
+}
+.chevron {
+  margin-left: auto;
+  flex: none;
+  display: grid;
+  color: var(--text-muted);
+  transition: transform 0.45s var(--ease);
+}
+.chevron svg {
+  width: 20px;
+  height: 20px;
+}
+.collapsed .chevron {
+  transform: rotate(-90deg);
+}
+.icon-btn {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.icon-btn:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--text-muted);
+  filter: none;
+}
+.icon-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.icon-btn.spin svg {
+  animation: spin 0.8s linear infinite;
+}
+
+.body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.45s var(--ease);
+}
+.collapsed .body {
+  grid-template-rows: 0fr;
+}
+/* Block layout on purpose: in a grid the message list would shrink with the fold and lose its scroll position. */
+.inner {
+  min-height: 0;
+  overflow: hidden;
+  display: block;
+  padding: 0.9rem 1rem 1rem;
+  border-top: 1px solid var(--border);
+  transition:
+    opacity 0.3s var(--ease),
+    padding 0.45s var(--ease),
+    border-color 0.3s var(--ease);
+}
+.inner > * + * {
+  margin-top: 0.75rem;
+}
+.collapsed .inner {
+  opacity: 0;
+  padding-block: 0;
+  border-top-color: transparent;
+  border-top-width: 0;
+}
+
+.messages {
+  list-style: none;
+  margin: 0;
+  padding: 0 0.15rem 0 0;
+  display: grid;
+  gap: 0.6rem;
+  max-height: 380px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.messages li {
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  animation: pop 0.35s var(--ease) both;
+}
+.messages li.mine {
+  justify-items: end;
+}
+.messages li.older {
+  justify-items: center;
+  animation: none;
+}
+.messages li.empty {
+  justify-items: center;
+  color: var(--text-muted);
+  padding: 1rem 0;
+}
+.bubble {
+  background: var(--surface-muted);
+  border-radius: 14px 14px 14px 4px;
+  padding: 0.5rem 0.8rem;
+  max-width: 80%;
+}
+.mine .bubble {
+  background: var(--accent-soft);
+  border-radius: 14px 14px 4px 14px;
+}
+
+.compose {
+  display: flex;
+  gap: 0.5rem;
+}
+.compose input {
+  flex: 1;
+  min-width: 0;
+}
+.compose button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.compose button svg {
+  width: 16px;
+  height: 16px;
+}
+@media (max-width: 480px) {
+  .compose button span {
+    display: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .body,
+  .chevron,
+  .inner {
+    transition: none;
+  }
+  .messages li,
+  .preview {
+    animation: none;
+  }
+}

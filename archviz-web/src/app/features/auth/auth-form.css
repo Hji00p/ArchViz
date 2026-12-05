@@ -1,0 +1,59 @@
+/* The look of the forms inside the auth layout, shared by every sign-in page. */
+.eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 0.6rem;
+}
+h1 {
+  font-size: clamp(2.2rem, 4vw, 2.8rem);
+  margin-bottom: 0.5rem;
+}
+.lead {
+  color: var(--text-muted);
+  margin-bottom: 1.75rem;
+}
+.form {
+  gap: 1rem;
+}
+.submit {
+  width: 100%;
+  justify-content: center;
+  min-height: 48px;
+  margin-top: 0.25rem;
+  font-size: 0.95rem;
+}
+.row-between {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  font-size: 0.88rem;
+}
+.switch {
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  text-align: center;
+}
+/* A notice above the form (session ended) */
+.lead + .alert {
+  margin-bottom: 1rem;
+}
+/* A failed submit shakes its error once */
+.alert.error {
+  animation: shake 0.4s var(--ease);
+}
+@keyframes shake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}

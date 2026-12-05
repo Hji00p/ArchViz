@@ -1,0 +1,85 @@
+.alert {
+  margin-bottom: 0.75rem;
+}
+.files {
+  list-style: none;
+  margin: 0 0 0.9rem;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.files li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.5rem;
+  margin: 0 -0.5rem;
+  border-radius: 10px;
+  transition: background-color 0.2s var(--ease);
+  animation: rise 0.4s var(--ease) both;
+}
+.files li:hover {
+  background: var(--surface-muted);
+}
+.ext {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+.ext[data-kind='image'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: transparent;
+}
+.ext[data-kind='drawing'] {
+  background: var(--warning-soft);
+  color: var(--warning);
+  border-color: transparent;
+}
+.ext[data-kind='model'] {
+  background: var(--success-soft);
+  color: var(--success);
+  border-color: transparent;
+}
+.info {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+}
+.name {
+  font-weight: 500;
+  font-size: 0.92rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dl {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+}
+.dl:hover:not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+  filter: none;
+}
+.dl svg {
+  width: 16px;
+  height: 16px;
+}

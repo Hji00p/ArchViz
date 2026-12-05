@@ -1,0 +1,37 @@
+@if (revisions().length > 0) {
+  <ul class="revisions">
+    @for (revision of revisions(); track revision.id) {
+      <li [class.open]="!revision.resolvedByRenderVersionId">
+        <div class="head">
+          <span class="who">{{ revision.isInternal ? 'Manager' : 'Client' }}</span>
+          <span class="muted small">{{ revision.createdAt | date: 'd MMM, HH:mm' }}</span>
+          <span class="spacer"></span>
+          @if (revision.resolvedByRenderVersionId) {
+            <span class="badge success">Fixed</span>
+          } @else if (isWaitingForClassification(revision)) {
+            <span class="badge">{{
+              canClassify() ? 'Not classified' : 'Waiting for the manager'
+            }}</span>
+          } @else {
+            <span class="badge warning">To do</span>
+          }
+        </div>
+        <p class="pre">{{ revision.comment }}</p>
+        @if (revision.classification) {
+          <p class="muted small">
+            <strong
+              >{{
+                revision.classification === 'ScopeChange' ? 'Scope change' : 'Correction'
+              }}:</strong
+            >
+            {{ revision.classificationReason }}
+          </p>
+        } @else if (canClassify() && isWaitingForClassification(revision)) {
+          <div><button class="secondary" (click)="classify.emit(revision)">Classify</button></div>
+        }
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="empty">No change requests.</p>
+}

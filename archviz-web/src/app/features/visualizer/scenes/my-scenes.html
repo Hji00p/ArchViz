@@ -1,0 +1,64 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>My scenes</h1>
+      <div class="meta">
+        @if (loaded()) {
+          <span>{{ scenes().length }} assigned</span>
+          @if (todo() > 0) {
+            <span>{{ todo() }} need you</span>
+          }
+        } @else {
+          <span>Loading…</span>
+        }
+      </div>
+    </div>
+    <div class="actions">
+      <button class="secondary" (click)="load()">
+        <app-icon name="refresh" [size]="16" /> Refresh
+      </button>
+    </div>
+  </header>
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (!loaded()) {
+    <app-skeleton-rows [rows]="3" />
+  } @else if (scenes().length === 0) {
+    <div class="card">
+      <app-empty
+        icon="image"
+        title="No scenes yet"
+        text="When a manager assigns you a scene, it appears here."
+      />
+    </div>
+  } @else {
+    <div class="board">
+      @for (column of columns(); track column.title) {
+        <section class="col" [class.mine]="column.mine">
+          <header>
+            <strong>{{ column.title }}</strong>
+            <span class="n">{{ column.scenes.length }}</span>
+            <span class="hint">{{ column.hint }}</span>
+          </header>
+          <ul>
+            @for (scene of column.scenes; track scene.id) {
+              <li>
+                <a class="tile" [routerLink]="['/visualizer/scenes', scene.id]">
+                  <span class="name">{{ scene.name }}</span>
+                  <span class="foot">
+                    <span class="muted small">Order #{{ scene.orderId }}</span>
+                    <app-status [status]="scene.status" [attention]="column.mine" />
+                  </span>
+                </a>
+              </li>
+            } @empty {
+              <li class="none">Nothing here</li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</div>

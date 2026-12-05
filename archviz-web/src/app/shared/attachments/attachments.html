@@ -1,0 +1,46 @@
+<section class="card">
+  <div class="section-title">
+    <h2>Materials</h2>
+    @if (files().length > 0) {
+      <span class="count">{{ files().length }}</span>
+    }
+  </div>
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (files().length > 0) {
+    <ul class="files">
+      @for (file of files(); track file.id) {
+        <li>
+          <span class="ext" [attr.data-kind]="kind(file.fileName)">{{ ext(file.fileName) }}</span>
+          <span class="info">
+            <span class="name" [title]="file.fileName">{{ file.fileName }}</span>
+            <span class="muted small"
+              >{{ size(file.sizeBytes) }} · {{ file.uploadedAt | date: 'd MMM, HH:mm' }}</span
+            >
+          </span>
+          <button
+            class="dl"
+            (click)="download(file)"
+            [attr.aria-label]="'Download ' + file.fileName"
+            title="Download"
+          >
+            <app-icon name="download" />
+          </button>
+        </li>
+      }
+    </ul>
+  } @else if (!canUpload()) {
+    <p class="empty">No materials yet.</p>
+  }
+
+  @if (canUpload()) {
+    <app-file-drop
+      label="Add a file"
+      hint="References, drawings or 3D files, up to 500 MB"
+      [busy]="uploading()"
+      (picked)="upload($event)"
+    />
+  }
+</section>

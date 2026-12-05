@@ -1,0 +1,221 @@
+<div class="page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/visualizer/scenes">My scenes</a><span class="sep">/</span
+    ><span>{{ scene()?.name ?? 'Scene' }}</span>
+  </nav>
+  @if (actions.error()) {
+    <div class="alert error" role="alert">{{ actions.error() }}</div>
+  }
+  @if (actions.message()) {
+    <div class="alert success">{{ actions.message() }}</div>
+  }
+
+  @if (scene(); as scene) {
+    <header class="page-head">
+      <div>
+        <h1>{{ scene.name }}</h1>
+        <div class="meta">
+          <app-status [status]="scene.status" />
+          <span>Order #{{ scene.orderId }}</span>
+          @if (canLogTime()) {
+            <span>{{ loggedHours() | number: '1.0-2' }} h logged</span>
+          }
+        </div>
+      </div>
+      @if (scene.status === 'Ready') {
+        <div class="actions">
+          <button (click)="start()" [disabled]="actions.busy()">Start work</button>
+        </div>
+      }
+    </header>
+
+    <div class="card">
+      <app-steps
+        [steps]="steps"
+        [current]="step()"
+        [complete]="scene.status === 'Closed'"
+        [cancelled]="scene.status === 'Cancelled'"
+        label="Scene progress"
+      />
+    </div>
+
+    @if (scene.status === 'AwaitingPlanApproval') {
+      <app-callout
+        title="Your estimate is with the manager"
+        text="You can start once the plan is approved."
+      />
+    }
+    @if (openRevisions() > 0 && scene.status === 'InProgress') {
+      <app-callout
+        tone="danger"
+        [title]="
+          openRevisions() + (openRevisions() === 1 ? ' change is' : ' changes are') + ' requested'
+        "
+        text="See the change requests below and upload a new version."
+      />
+    }
+
+    <div class="layout">
+      <div class="main">
+        <section class="card">
+          <div class="section-title">
+            <h2>Requirements</h2>
+            @if (requirements(); as r) {
+              <span class="count">v{{ r.versionNumber }}</span>
+            }
+          </div>
+          @if (requirements(); as r) {
+            <p class="pre flush">{{ r.requirements }}</p>
+          } @else {
+            <p class="empty">The manager has not written requirements yet.</p>
+          }
+        </section>
+
+        @if (scene.status === 'AwaitingAssessment' && requirements()) {
+          <form class="card form" (ngSubmit)="assess()">
+            <div class="section-title"><h2>Assess the scene</h2></div>
+            <p class="muted small flush">
+              Rate the complexity from 1 (simple) to 5 (very complex). The estimate goes to the
+              manager with an ML prediction of hours.
+            </p>
+            <div class="grid-2">
+              <label
+                >Number of views
+                <input type="number" name="views" min="1" [(ngModel)]="assessment.viewsCount"
+              /></label>
+              <label
+                >Custom modeling share, %
+                <input
+                  type="number"
+                  name="ratio"
+                  min="0"
+                  max="100"
+                  step="5"
+                  [(ngModel)]="customPercent"
+              /></label>
+            </div>
+            @for (item of ratings; track item.key) {
+              <div class="rating">
+                <span class="rl"
+                  >{{ item.label }}<small>{{ item.hint }}</small></span
+                >
+                <div class="seg" role="radiogroup" [attr.aria-label]="item.label">
+                  @for (n of five; track n) {
+                    <button
+                      type="button"
+                      role="radio"
+                      [attr.aria-checked]="assessment[item.key] === n"
+                      [class.on]="assessment[item.key] >= n"
+                      (click)="assessment[item.key] = n"
+                    >
+                      {{ n }}
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+            <div><button type="submit" [disabled]="actions.busy()">Submit assessment</button></div>
+          </form>
+        }
+
+        <section class="card">
+          <div class="section-title">
+            <h2>Renders</h2>
+            <span class="count">{{ renders().length }}</span>
+          </div>
+          <app-render-gallery
+            [orderId]="scene.orderId"
+            [sceneId]="scene.id"
+            [renders]="renders()"
+          />
+          @if (scene.status === 'InProgress') {
+            <div class="under">
+              <app-file-drop
+                label="Upload a new version"
+                hint="PNG, JPEG, WebP, TIFF or EXR, up to 100 MB"
+                accept=".png,.jpg,.jpeg,.webp,.tif,.tiff,.exr"
+                [busy]="actions.busy()"
+                (picked)="upload($event)"
+              />
+            </div>
+          }
+        </section>
+
+        <section class="card">
+          <div class="section-title">
+            <h2>Change requests</h2>
+            <span class="count">{{ revisions().length }}</span>
+          </div>
+          <app-revision-list [revisions]="revisions()" />
+        </section>
+      </div>
+
+      <aside class="aside">
+        @if (canLogTime()) {
+          <section class="card">
+            <div class="section-title"><h2>My time</h2></div>
+            <div class="hours">
+              <strong>{{ loggedHours() | number: '1.0-2' }} h</strong
+              ><span class="muted">logged</span>
+            </div>
+            <ul class="entries">
+              @for (entry of entries(); track entry.id) {
+                <li [class.editing]="editingId() === entry.id">
+                  <span class="date">{{ entry.workDate | date: 'd MMM' }}</span>
+                  <span class="what">{{ entry.description }}</span>
+                  <span class="hrs">{{ entry.hours }} h</span>
+                  <button class="link small" (click)="edit(entry)">Edit</button>
+                </li>
+              } @empty {
+                <li class="empty">No time recorded yet.</li>
+              }
+            </ul>
+            <form class="form time" (ngSubmit)="saveTime()">
+              <div class="two">
+                <label
+                  >Date
+                  <input type="date" name="workDate" [(ngModel)]="timeDraft.workDate" required
+                /></label>
+                <label
+                  >Hours
+                  <input
+                    type="number"
+                    name="hours"
+                    min="0.25"
+                    step="0.25"
+                    [(ngModel)]="timeDraft.hours"
+                    required
+                /></label>
+              </div>
+              <label
+                >What was done
+                <input
+                  name="description"
+                  [(ngModel)]="timeDraft.description"
+                  required
+                  placeholder="Modeling the kitchen island"
+              /></label>
+              <div class="row">
+                <button
+                  type="submit"
+                  [disabled]="
+                    actions.busy() || !timeDraft.description.trim() || !(timeDraft.hours > 0)
+                  "
+                >
+                  {{ editingId() ? 'Save changes' : 'Add time' }}
+                </button>
+                @if (editingId()) {
+                  <button type="button" class="secondary" (click)="resetTime()">Cancel</button>
+                }
+              </div>
+            </form>
+          </section>
+        }
+        <app-attachments [orderId]="scene.orderId" />
+        <app-chat [orderId]="scene.orderId" [sceneId]="scene.id" title="Chat with the manager" />
+      </aside>
+    </div>
+  } @else if (!actions.error()) {
+    <app-skeleton-rows [rows]="3" heading />
+  }
+</div>

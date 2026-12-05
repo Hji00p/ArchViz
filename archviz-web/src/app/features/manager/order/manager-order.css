@@ -1,0 +1,12 @@
+.rows {
+  margin-bottom: 1rem;
+}
+/* Add a scene: a field and a button on one line */
+.add {
+  display: flex;
+  gap: 0.5rem;
+}
+.add input {
+  flex: 1;
+  min-width: 0;
+}

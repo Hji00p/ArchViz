@@ -1,0 +1,49 @@
+/* Design tokens. Two themes on <html data-theme>, set by ThemeService; dark is the default. */
+
+:root,
+:root[data-theme='dark'] {
+  --bg: #0f0f10;
+  --surface: #17171a;
+  --surface-muted: #202024;
+  --border: #2c2c31;
+  --text: #f1ede6;
+  --text-muted: #a29d95;
+  --accent: #d6b47e;
+  --accent-text: #17130d;
+  --accent-soft: rgb(214 180 126 / 14%);
+  --danger: #ef8a7d;
+  --danger-soft: rgb(239 138 125 / 13%);
+  --success: #7fcf9f;
+  --success-soft: rgb(127 207 159 / 13%);
+  --warning: #e8b45a;
+  --warning-soft: rgb(232 180 90 / 13%);
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f5f2ec;
+  --surface: #fffdf9;
+  --surface-muted: #efeae2;
+  --border: #e2dbcf;
+  --text: #1a1712;
+  --text-muted: #6a6258;
+  --accent: #8a6430;
+  --accent-text: #ffffff;
+  --accent-soft: #f1e7d6;
+  --danger: #b3402f;
+  --danger-soft: #f8e4df;
+  --success: #2f7a4f;
+  --success-soft: #e3f1e8;
+  --warning: #8f6200;
+  --warning-soft: #f8ecd2;
+  --shadow: 0 1px 2px rgb(40 30 15 / 6%), 0 8px 24px rgb(40 30 15 / 4%);
+  color-scheme: light;
+}
+
+:root {
+  --radius: 14px;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}

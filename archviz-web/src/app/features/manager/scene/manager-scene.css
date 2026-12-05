@@ -1,0 +1,73 @@
+/* Estimate: metric tiles with 1-5 pips, and the ML prediction */
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.6rem;
+}
+.metrics > div {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 10px;
+  background: var(--surface-muted);
+}
+.k {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+.v {
+  font-weight: 600;
+  font-size: 1.1rem;
+}
+.pips {
+  display: flex;
+  gap: 4px;
+  padding-top: 0.35rem;
+}
+.pips i {
+  width: 100%;
+  max-width: 18px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+}
+.pips i.on {
+  background: var(--accent);
+}
+.predict {
+  margin-top: 1rem;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.8rem 1rem;
+  border-radius: 12px;
+  background: var(--accent-soft);
+}
+.predict strong {
+  font: 400 1.9rem/1 var(--font-display);
+  color: var(--accent);
+}
+.classify {
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--surface-muted);
+}
+.replace {
+  margin-top: 1rem;
+}
+.replace .form {
+  margin-top: 0.6rem;
+}
+.replace summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+.under {
+  margin-top: 1rem;
+}
+/* Time card: the bar sits between the big number and the entries */
+.meter {
+  margin: 0.5rem 0 1rem;
+}

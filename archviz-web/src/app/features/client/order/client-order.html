@@ -1,0 +1,174 @@
+<div class="page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/client/orders">My orders</a><span class="sep">/</span
+    ><span>#{{ orderId() }}</span>
+  </nav>
+  @if (actions.error()) {
+    <div class="alert error">{{ actions.error() }}</div>
+  }
+
+  @if (order(); as order) {
+    <header class="page-head">
+      <div>
+        <h1>{{ order.title }}</h1>
+        <div class="meta">
+          <app-status [status]="order.status" />
+          <span>Order #{{ order.id }}</span>
+          <span>{{ scenes().length }} {{ scenes().length === 1 ? 'scene' : 'scenes' }}</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="card">
+      <app-steps
+        [steps]="steps"
+        [current]="step()"
+        [complete]="order.status === 'Completed'"
+        [cancelled]="order.status === 'Cancelled'"
+        label="Order progress"
+      />
+    </div>
+
+    @if (next(); as next) {
+      <app-callout [tone]="next.tone" [title]="next.title" [text]="next.text">
+        @if (next.reviewScene; as reviewScene) {
+          <button (click)="goReview(reviewScene)">Review now</button>
+        }
+      </app-callout>
+    }
+
+    <div class="layout">
+      <div class="main">
+        <section class="card">
+          <div class="section-title"><h2>Brief</h2></div>
+          <p class="pre flush">{{ order.description }}</p>
+        </section>
+
+        <section class="card" id="renders">
+          <div class="section-title">
+            <h2>Scenes and renders</h2>
+            <span class="count">{{ scenes().length }}</span>
+          </div>
+          @if (scenes().length > 0) {
+            <div class="chips filters" role="tablist" aria-label="Scenes">
+              @for (item of scenes(); track item.id) {
+                <button
+                  type="button"
+                  role="tab"
+                  [class.active]="scene()?.id === item.id"
+                  [attr.aria-selected]="scene()?.id === item.id"
+                  (click)="openScene(item)"
+                >
+                  {{ item.name }}
+                  @if (item.status === 'ClientReview') {
+                    <span class="dot-new" aria-label="waits for your review"></span>
+                  }
+                </button>
+              }
+            </div>
+
+            @if (scene(); as scene) {
+              <div class="row scene-status">
+                <app-status [status]="scene.status" [attention]="scene.status === 'ClientReview'" />
+                <span class="muted small">You see the versions the manager has published.</span>
+              </div>
+              <app-render-gallery
+                [orderId]="order.id"
+                [sceneId]="scene.id"
+                [renders]="renders()"
+                [selectedId]="selected()?.id ?? null"
+                (select)="selected.set($event)"
+              />
+
+              @if (canReview()) {
+                <app-decision
+                  id="review"
+                  [title]="'Is v' + selected()!.versionNumber + ' ready?'"
+                  text="Accept it, or tell the manager what to change."
+                  approveLabel="Accept render"
+                  sendLabel="Send to the manager"
+                  placeholder="Warmer light in the kitchen, oak instead of walnut on the island…"
+                  [busy]="actions.busy()"
+                  (approve)="accept()"
+                  (changes)="requestChanges($event)"
+                />
+              }
+              @if (actions.message()) {
+                <div class="alert success feedback">{{ actions.message() }}</div>
+              }
+            }
+          } @else {
+            <app-empty
+              icon="image"
+              title="No scenes yet"
+              text="Your manager splits the order into scenes, for example Kitchen and Living room. Renders appear here."
+            />
+          }
+        </section>
+
+        @if (isOpen()) {
+          <details class="zone danger">
+            <summary>Cancel the order</summary>
+            <div class="zone-body">
+              <p class="muted small flush">
+                {{
+                  order.managerId
+                    ? 'Your manager confirms the cancellation.'
+                    : 'The order is not taken yet, so it is cancelled at once.'
+                }}
+              </p>
+              <label>Reason <input [(ngModel)]="cancelReason" maxlength="2000" /></label>
+              <div>
+                <button
+                  class="danger"
+                  (click)="cancel()"
+                  [disabled]="actions.busy() || !cancelReason.trim()"
+                >
+                  Request cancellation
+                </button>
+              </div>
+            </div>
+          </details>
+        }
+      </div>
+
+      <aside class="aside">
+        <section class="card">
+          <div class="section-title"><h2>Details</h2></div>
+          <dl class="facts">
+            <div>
+              <dt>Status</dt>
+              <dd><app-status [status]="order.status" /></dd>
+            </div>
+            <div>
+              <dt>Order</dt>
+              <dd>#{{ order.id }}</dd>
+            </div>
+            <div>
+              <dt>Manager</dt>
+              <dd>{{ order.managerId ? 'Assigned' : 'Not yet' }}</dd>
+            </div>
+            <div>
+              <dt>Scenes</dt>
+              <dd>{{ closedScenes() }} of {{ scenes().length }} done</dd>
+            </div>
+            @if (order.completedAt) {
+              <div>
+                <dt>Completed</dt>
+                <dd>{{ order.completedAt | date: 'd MMM y' }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+        <app-attachments [orderId]="order.id" [canUpload]="isOpen()" />
+        <app-chat
+          [orderId]="order.id"
+          title="Chat with your manager"
+          [readOnly]="!isOpen() || !order.managerId"
+        />
+      </aside>
+    </div>
+  } @else if (!actions.error()) {
+    <app-skeleton-rows [rows]="3" heading />
+  }
+</div>

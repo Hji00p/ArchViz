@@ -1,5 +1,10 @@
 import { computed, effect, inject, Injectable, signal } from '@angular/core';
-import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
+import {
+  HubConnection,
+  HubConnectionBuilder,
+  HubConnectionState,
+  LogLevel,
+} from '@microsoft/signalr';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { AppNotification } from './models';
@@ -45,7 +50,9 @@ export class NotificationsService {
     if (item.readAt) return;
     await this.api.markNotificationRead(item.id);
     this.items.update((items) =>
-      items.map((current) => (current.id === item.id ? { ...current, readAt: new Date().toISOString() } : current)),
+      items.map((current) =>
+        current.id === item.id ? { ...current, readAt: new Date().toISOString() } : current,
+      ),
     );
   }
 
