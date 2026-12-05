@@ -26,6 +26,23 @@ browser talks to one origin and no CORS setup is needed in development.
 
 Angular 22 supports Node.js 22 and 24 LTS. Other versions may work but print a warning.
 
+## Demo accounts
+
+In Development the API creates one account per role when `Seed:DemoPassword` is set in its
+User Secrets: `admin@archviz.local`, `manager@archviz.local`, `visualizer@archviz.local`,
+and `client@archviz.local`. All use that password; to see it, run from the solution folder:
+
+```powershell
+dotnet user-secrets list --project ArchViz.Api
+```
+
+To use another password, set it and delete the demo users first, because existing accounts keep
+their password:
+
+```powershell
+dotnet user-secrets set --project ArchViz.Api "Seed:DemoPassword" "Your-Password-1"
+```
+
 ## First users
 
 Registration creates a Client. To get an administrator, register the account, set
@@ -44,11 +61,18 @@ the links open the `/confirm-email` and `/reset-password` pages of this app.
 | `src/app/core` | API models, `ApiService` (one method per endpoint), `AuthService` (tokens, refresh), the HTTP interceptor, route guards, `NotificationsService` (SignalR) |
 | `src/app/layout` | The signed-in layout with navigation and notification toasts |
 | `src/app/shared` | Status badge, chat, materials, and render gallery used by several roles |
-| `src/app/features` | Pages by role: `auth`, `client`, `manager`, `visualizer`, `admin`, and notifications |
+| `src/app/features` | Pages by role: `auth`, `client`, `manager`, `visualizer`, `admin`, and notifications; `landing` is the public page |
 
 Sessions: the access token (10 minutes) and the refresh token are kept in `localStorage`. When the
 API answers 401, the interceptor renews the pair once and repeats the request; if the renewal fails,
 the user returns to the sign-in page.
+
+## Landing page
+
+Guests who open `/` see the public landing page (`src/app/features/landing`); a signed-in user goes
+straight to their role's start page. Its motion uses GSAP with ScrollTrigger and Flip, and it rests
+when the system asks for reduced motion. The photographs in `public/img/landing` are Unsplash
+stand-ins, credited in the page footer, until the studio's own renders replace them.
 
 ## Build
 

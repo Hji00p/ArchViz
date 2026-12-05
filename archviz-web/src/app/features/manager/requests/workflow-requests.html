@@ -1,0 +1,61 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Requests</h1>
+      <div class="meta">
+        <span>Transfers and cancellations</span>
+        @if (waiting() > 0) {
+          <span>{{ waiting() }} {{ waiting() === 1 ? 'waits' : 'wait' }} for you</span>
+        }
+      </div>
+    </div>
+  </header>
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (loaded()) {
+    <ul class="rows">
+      @for (request of requests(); track request.id) {
+        <li>
+          <div class="row-card request" [class.mine]="canDecide(request)">
+            <div>
+              <div class="row head">
+                <span class="kind">{{
+                  request.kind === 'Transfer' ? 'Transfer' : 'Cancellation'
+                }}</span>
+                <a [routerLink]="['/manager/orders', request.orderId]"
+                  >Order #{{ request.orderId }}</a
+                >
+                <span class="muted small" [title]="request.requestedAt | date: 'medium'">{{
+                  when(request.requestedAt)
+                }}</span>
+              </div>
+              <div class="pre reason">{{ request.reason }}</div>
+            </div>
+            <div class="end">
+              @if (canDecide(request)) {
+                <button class="secondary" (click)="decide(request, false)" [disabled]="busy()">
+                  Reject
+                </button>
+                <button (click)="decide(request, true)" [disabled]="busy()">Accept</button>
+              } @else {
+                <app-status [status]="request.status" />
+              }
+            </div>
+          </div>
+        </li>
+      } @empty {
+        <li class="card">
+          <app-empty
+            icon="inbox"
+            title="No requests"
+            text="Transfers to you and cancellations of your orders appear here."
+          />
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-skeleton-rows [rows]="2" />
+  }
+</div>

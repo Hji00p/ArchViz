@@ -1,0 +1,59 @@
+<div class="page stack">
+  <div class="page-header">
+    <h1>Audit log</h1>
+    <form class="row" (ngSubmit)="load(1)">
+      <input
+        name="type"
+        [(ngModel)]="entityType"
+        placeholder="Entity, e.g. Scene"
+        aria-label="Entity type"
+      />
+      <input
+        name="id"
+        [(ngModel)]="entityId"
+        placeholder="ID"
+        aria-label="Entity ID"
+        class="id-field"
+      />
+      <button type="submit" class="secondary">Filter</button>
+    </form>
+  </div>
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>When</th>
+          <th>Entity</th>
+          <th>Action</th>
+          <th>Changes</th>
+          <th>User</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (entry of entries()?.items; track entry.id) {
+          <tr>
+            <td class="small">{{ entry.occurredAt | date: 'short' }}</td>
+            <td>{{ entry.entityType }} #{{ entry.entityId }}</td>
+            <td>{{ entry.action }}</td>
+            <td>
+              <code class="small changes">{{ entry.changes }}</code>
+            </td>
+            <td class="muted small">{{ entry.userId ?? 'system' }}</td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="5" class="empty">No entries.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+    <app-pager
+      [page]="page()"
+      [totalPages]="entries()?.totalPages ?? 1"
+      (pageChange)="load($event)"
+    />
+  </div>
+</div>

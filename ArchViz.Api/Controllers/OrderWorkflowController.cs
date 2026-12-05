@@ -1,5 +1,6 @@
 using ArchViz.Application.Orders;
 using ArchViz.Application.Scenes;
+using ArchViz.Application.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -9,7 +10,7 @@ namespace ArchViz.Api.Controllers;
 [Route("api/orders")]
 public sealed class OrderWorkflowController : ApiControllerBase
 {
-    [Authorize(Roles = "Manager")]
+    [Authorize(Roles = Roles.Manager)]
     [HttpPost("{orderId:int}/transfer-requests")]
     public async Task<IActionResult> Transfer(
         int orderId, RequestOrderTransfer request,
@@ -20,7 +21,7 @@ public sealed class OrderWorkflowController : ApiControllerBase
         return ToActionResult(result, created: true);
     }
 
-    [Authorize(Roles = "Client")]
+    [Authorize(Roles = Roles.Client)]
     [HttpPost("{orderId:int}/cancellation-requests")]
     public async Task<IActionResult> Cancel(
         int orderId, RequestOrderCancellation request,
@@ -37,7 +38,7 @@ public sealed class OrderWorkflowController : ApiControllerBase
         return Ok(await handler.HandleAsync(CurrentUserId, ct));
     }
 
-    [Authorize(Roles = "Manager")]
+    [Authorize(Roles = Roles.Manager)]
     [HttpPost("workflow-requests/{requestId:int}/decision")]
     public async Task<IActionResult> Decide(
         int requestId, DecideOrderRequest request,
@@ -47,7 +48,7 @@ public sealed class OrderWorkflowController : ApiControllerBase
         return ToActionResult(result);
     }
 
-    [Authorize(Roles = "Manager")]
+    [Authorize(Roles = Roles.Manager)]
     [HttpPost("{orderId:int}/scenes/{sceneId:int}/reassign")]
     public async Task<IActionResult> Reassign(
         int orderId, int sceneId, ReassignScene request,

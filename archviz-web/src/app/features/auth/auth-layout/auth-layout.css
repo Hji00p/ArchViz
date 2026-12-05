@@ -1,0 +1,135 @@
+:host {
+  display: block;
+}
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100svh;
+}
+
+.art {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  color: #f3efe8;
+}
+.art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  animation: settle 2.4s var(--ease) both;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgb(11 11 12 / 45%) 0%,
+    rgb(11 11 12 / 5%) 35%,
+    rgb(11 11 12 / 85%) 100%
+  );
+}
+.brand {
+  position: absolute;
+  top: 28px;
+  left: 36px;
+  font: 400 1.8rem/1 var(--font-display);
+  color: #f3efe8;
+  text-decoration: none;
+}
+.brand span {
+  color: #d6b47e;
+  font-style: italic;
+}
+.art__text {
+  position: absolute;
+  left: 36px;
+  right: 36px;
+  bottom: 40px;
+  max-width: 30rem;
+}
+.eyebrow {
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #d6b47e;
+  margin-bottom: 0.75rem;
+}
+.quote {
+  font: 400 clamp(1.8rem, 3vw, 2.6rem)/1.1 var(--font-display);
+  margin: 0;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  padding: 24px clamp(20px, 5vw, 64px);
+  background: var(--bg);
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.back {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+.back:hover {
+  color: var(--text);
+  text-decoration: none;
+}
+.form-wrap {
+  flex: 1;
+  display: grid;
+  align-content: center;
+  width: min(420px, 100%);
+  margin: 0 auto;
+  padding-block: 40px;
+  animation: rise 0.8s var(--ease) both;
+}
+.foot {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+  margin: 0;
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.08);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+@media (max-width: 959px) {
+  .auth {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .art {
+    height: 200px;
+  }
+  .art__text {
+    display: none;
+  }
+  .brand {
+    top: auto;
+    bottom: 22px;
+    left: 20px;
+  }
+  .form-wrap {
+    padding-block: 28px 40px;
+    align-content: start;
+  }
+}

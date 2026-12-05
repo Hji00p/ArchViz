@@ -1,0 +1,70 @@
+<div class="page stack">
+  <h1>ML models</h1>
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>Trained</th>
+          <th class="num">MAE</th>
+          <th class="num">RMSE</th>
+          <th>File</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (model of models(); track model.id) {
+          <tr>
+            <td>
+              <strong>{{ model.version }}</strong>
+            </td>
+            <td>{{ model.trainedAt | date: 'mediumDate' }}</td>
+            <td class="num">{{ model.mae | number: '1.0-2' }}</td>
+            <td class="num">{{ model.rmse | number: '1.0-2' }}</td>
+            <td class="muted small">{{ model.modelPath }}</td>
+            <td class="num">
+              @if (model.isActive) {
+                <span class="badge success">Active</span>
+              } @else {
+                <button class="secondary" (click)="activate(model)" [disabled]="busy()">
+                  Activate
+                </button>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty">No model versions. Register the trained ZIP below.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <form class="card form" (ngSubmit)="register()">
+    <h2>Register a model version</h2>
+    <p class="muted small">
+      Copy the ZIP into the API output folder first; the path is relative to it.
+    </p>
+    <div class="grid-2">
+      <label
+        >Version name <input name="version" [(ngModel)]="draft.version" required maxlength="100"
+      /></label>
+      <label
+        >Trained at <input name="trainedAt" type="date" [(ngModel)]="draft.trainedAt" required
+      /></label>
+      <label
+        >MAE <input name="mae" type="number" step="0.01" min="0" [(ngModel)]="draft.mae"
+      /></label>
+      <label
+        >RMSE <input name="rmse" type="number" step="0.01" min="0" [(ngModel)]="draft.rmse"
+      /></label>
+    </div>
+    <label>Model path <input name="modelPath" [(ngModel)]="draft.modelPath" required /></label>
+    <div><button type="submit" [disabled]="busy() || !draft.version.trim()">Register</button></div>
+  </form>
+</div>

@@ -1,0 +1,48 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Order queue</h1>
+      <div class="meta">
+        <span>{{ queue() ? queue()!.totalCount + ' waiting' : 'Loading…' }}</span>
+        <span>The first manager to take an order becomes its manager</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="secondary" (click)="load()">
+        <app-icon name="refresh" [size]="16" /> Refresh
+      </button>
+    </div>
+  </header>
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (queue(); as queue) {
+    <ul class="rows">
+      @for (order of queue.items; track order.id) {
+        <li>
+          <div class="row-card">
+            <div>
+              <div class="title">{{ order.title }}</div>
+              <div class="sub wrap">{{ order.descriptionPreview }}</div>
+            </div>
+            <div class="end">
+              <span class="muted small">#{{ order.id }}</span>
+              <button (click)="claim(order)" [disabled]="busy()">Take order</button>
+            </div>
+          </div>
+        </li>
+      } @empty {
+        <li class="card">
+          <app-empty
+            icon="inbox"
+            title="The queue is empty"
+            text="New orders from clients appear here."
+          />
+        </li>
+      }
+    </ul>
+  } @else {
+    <app-skeleton-rows [rows]="3" />
+  }
+</div>

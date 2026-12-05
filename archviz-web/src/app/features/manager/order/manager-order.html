@@ -1,0 +1,164 @@
+<div class="page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/manager/orders">Managed orders</a><span class="sep">/</span
+    ><span>#{{ orderId() }}</span>
+  </nav>
+  @if (actions.error()) {
+    <div class="alert error">{{ actions.error() }}</div>
+  }
+  @if (actions.message()) {
+    <div class="alert success">{{ actions.message() }}</div>
+  }
+
+  @if (order(); as order) {
+    <header class="page-head">
+      <div>
+        <h1>{{ order.title }}</h1>
+        <div class="meta">
+          <app-status [status]="order.status" />
+          <span>Order #{{ order.id }}</span>
+          <span>{{ closedScenes() }} of {{ scenes().length }} scenes closed</span>
+        </div>
+      </div>
+      @if (isActive()) {
+        <div class="actions">
+          <button
+            (click)="complete()"
+            [disabled]="actions.busy() || !canComplete()"
+            [title]="
+              canComplete()
+                ? ''
+                : 'Every scene must be closed or cancelled, and at least one closed.'
+            "
+          >
+            Complete order
+          </button>
+        </div>
+      }
+    </header>
+
+    <div class="card">
+      <app-steps
+        [steps]="steps"
+        [current]="step()"
+        [complete]="order.status === 'Completed'"
+        [cancelled]="order.status === 'Cancelled'"
+      />
+    </div>
+
+    @if (yourTurn().length > 0) {
+      <app-callout
+        [title]="
+          yourTurn().length +
+          (yourTurn().length === 1 ? ' scene waits' : ' scenes wait') +
+          ' for you'
+        "
+        [text]="yourTurnNames()"
+      >
+        <a class="button" [routerLink]="['/manager/orders', order.id, 'scenes', yourTurn()[0].id]"
+          >Open</a
+        >
+      </app-callout>
+    }
+
+    <div class="layout">
+      <div class="main">
+        <section class="card">
+          <div class="section-title"><h2>Client brief</h2></div>
+          <p class="pre flush">{{ order.description }}</p>
+        </section>
+
+        <section class="card">
+          <div class="section-title">
+            <h2>Scenes</h2>
+            <span class="count">{{ scenes().length }}</span>
+          </div>
+          @if (scenes().length > 0) {
+            <ul class="rows">
+              @for (scene of scenes(); track scene.id) {
+                <li>
+                  <a
+                    class="row-card"
+                    [routerLink]="['/manager/orders', order.id, 'scenes', scene.id]"
+                  >
+                    <div>
+                      <div class="title">{{ scene.name }}</div>
+                      <div class="sub">{{ sceneStage(scene.status) }}</div>
+                    </div>
+                    <div class="end">
+                      @if (scene.status !== 'Cancelled') {
+                        <div class="meter" [class.done]="scene.status === 'Closed'">
+                          <span [style.width.%]="sceneProgress(scene.status)"></span>
+                        </div>
+                      }
+                      <app-status
+                        [status]="scene.status"
+                        [attention]="isManagersTurn(scene.status)"
+                      />
+                      <app-icon class="chev" name="chevron-right" />
+                    </div>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <app-empty
+              icon="image"
+              title="No scenes yet"
+              text="Split the order into scenes, for example Kitchen and Living room. Each scene gets its own estimate and renders."
+            />
+          }
+          @if (isActive()) {
+            <form class="add" (ngSubmit)="createScene()">
+              <input
+                name="sceneName"
+                [(ngModel)]="sceneName"
+                maxlength="200"
+                placeholder="New scene, e.g. Kitchen"
+                aria-label="New scene name"
+              />
+              <button type="submit" [disabled]="actions.busy() || !sceneName.trim()">
+                Add scene
+              </button>
+            </form>
+          }
+        </section>
+
+        @if (isActive()) {
+          <details class="zone">
+            <summary>Transfer to another manager</summary>
+            <div class="zone-body">
+              <p class="muted small flush">The order moves only after the other manager accepts.</p>
+              <label>
+                Manager
+                <select [(ngModel)]="transferTo">
+                  <option value="">Choose…</option>
+                  @for (manager of managers(); track manager.id) {
+                    <option [value]="manager.id">{{ manager.email }}</option>
+                  }
+                </select>
+              </label>
+              <label>Reason <input [(ngModel)]="transferReason" maxlength="2000" /></label>
+              <div>
+                <button
+                  class="secondary"
+                  (click)="transfer()"
+                  [disabled]="actions.busy() || !transferTo || !transferReason.trim()"
+                >
+                  Send request
+                </button>
+              </div>
+            </div>
+          </details>
+        }
+      </div>
+
+      <aside class="aside">
+        <app-attachments [orderId]="order.id" />
+        <app-chat [orderId]="order.id" title="Chat with the client" [readOnly]="!isActive()" />
+      </aside>
+    </div>
+  } @else if (!actions.error()) {
+    <app-skeleton-rows [rows]="3" heading />
+  }
+</div>

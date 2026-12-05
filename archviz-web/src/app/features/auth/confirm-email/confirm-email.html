@@ -1,0 +1,14 @@
+<app-auth-layout image="villa-pool">
+  <p class="eyebrow">Email</p>
+  <h1>Email confirmation</h1>
+  @if (state() === 'working') {
+    <p class="lead">Confirming…</p>
+  }
+  @if (state() === 'done') {
+    <div class="alert success">Your email is confirmed.</div>
+  }
+  @if (state() === 'failed') {
+    <div class="alert error">{{ error() }}</div>
+  }
+  <p class="switch"><a routerLink="/">Continue</a></p>
+</app-auth-layout>

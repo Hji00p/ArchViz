@@ -1,0 +1,78 @@
+/* Assessment: a 1-5 segmented control per complexity rating */
+.rating {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-wrap: wrap;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--border);
+}
+.rl {
+  display: grid;
+  font-weight: 500;
+  font-size: 0.92rem;
+}
+.rl small {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-size: 0.78rem;
+}
+.seg {
+  display: inline-flex;
+  gap: 4px;
+}
+.seg button {
+  width: 38px;
+  height: 34px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--surface-muted);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+.seg button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+.seg button[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.seg button:hover:not(:disabled) {
+  filter: none;
+  border-color: var(--accent);
+}
+.hours {
+  margin-bottom: 0.75rem;
+}
+/* Each entry has an Edit button; the entry being edited is highlighted */
+.entries {
+  margin-bottom: 1rem;
+}
+.entries li {
+  grid-template-columns: 52px minmax(0, 1fr) auto auto;
+  padding: 0.2rem 0.3rem;
+  margin: 0 -0.3rem;
+  border-radius: 8px;
+}
+.entries li.editing {
+  background: var(--accent-soft);
+}
+
+.time {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border);
+}
+.two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.under {
+  margin-top: 1rem;
+}

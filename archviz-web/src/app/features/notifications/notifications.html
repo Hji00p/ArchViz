@@ -1,0 +1,68 @@
+<div class="page narrow">
+  <header class="page-head">
+    <div>
+      <h1>Notifications</h1>
+      <div class="meta">
+        <span>{{ notifications.unread() }} unread</span>
+        <span class="live" [class.on]="notifications.live()">{{
+          notifications.live() ? 'Live' : 'Offline, refresh to update'
+        }}</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button
+        class="secondary"
+        (click)="markAll()"
+        [disabled]="busy() || notifications.unread() === 0"
+      >
+        Mark all as read
+      </button>
+    </div>
+  </header>
+
+  <div class="chips" role="tablist" aria-label="Filter notifications">
+    <button type="button" role="tab" [class.active]="!unreadOnly()" (click)="unreadOnly.set(false)">
+      All <span class="n">{{ notifications.items().length }}</span>
+    </button>
+    <button type="button" role="tab" [class.active]="unreadOnly()" (click)="unreadOnly.set(true)">
+      Unread <span class="n">{{ notifications.unread() }}</span>
+    </button>
+  </div>
+
+  @for (group of groups(); track group.label) {
+    <section class="group">
+      <h2>{{ group.label }}</h2>
+      <ul class="card list-n">
+        @for (item of group.items; track item.id) {
+          <li>
+            <button type="button" class="item" [class.unread]="!item.readAt" (click)="open(item)">
+              <span class="ico">
+                <app-icon [name]="item.sceneId ? 'image' : 'home'" />
+              </span>
+              <span class="text">
+                <span class="title">{{ item.title }}</span>
+                <span class="muted small"
+                  >Order #{{ item.orderId }}{{ item.sceneId ? ' · scene' : '' }}</span
+                >
+              </span>
+              <span class="when" [title]="item.createdAt | date: 'medium'">{{
+                when(item.createdAt)
+              }}</span>
+              @if (!item.readAt) {
+                <span class="dot" aria-label="unread"></span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    </section>
+  } @empty {
+    <div class="card">
+      <app-empty
+        icon="bell"
+        [title]="unreadOnly() ? 'You are all caught up' : 'No notifications yet'"
+        text="Status changes, new renders and messages about your orders appear here."
+      />
+    </div>
+  }
+</div>

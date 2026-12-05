@@ -1,0 +1,21 @@
+.head {
+  margin-bottom: 0.25rem;
+}
+/* The request kind as a small caps label; requests waiting for this manager are highlighted */
+.kind {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.reason {
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}
+.request.mine {
+  border-color: color-mix(in srgb, var(--warning) 45%, var(--border));
+}
+.request.mine .kind {
+  color: var(--warning);
+}

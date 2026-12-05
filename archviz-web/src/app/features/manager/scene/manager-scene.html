@@ -1,0 +1,317 @@
+<div class="page">
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <a routerLink="/manager/orders">Managed orders</a><span class="sep">/</span>
+    <a [routerLink]="['/manager/orders', orderId()]">#{{ orderId() }}</a
+    ><span class="sep">/</span>
+    <span>{{ scene()?.name ?? 'Scene' }}</span>
+  </nav>
+  @if (actions.error()) {
+    <div class="alert error" role="alert">{{ actions.error() }}</div>
+  }
+  @if (actions.message()) {
+    <div class="alert success">{{ actions.message() }}</div>
+  }
+
+  @if (scene(); as scene) {
+    <header class="page-head">
+      <div>
+        <h1>{{ scene.name }}</h1>
+        <div class="meta">
+          <app-status [status]="scene.status" />
+          <span>Order #{{ orderId() }}</span>
+          @if (time(); as t) {
+            <span>{{ t.actualHours | number: '1.0-1' }} of {{ t.approvedHours ?? '—' }} h</span>
+          }
+        </div>
+      </div>
+      @if (scene.status === 'ClientAccepted') {
+        <div class="actions">
+          <button (click)="closeScene()" [disabled]="actions.busy()">Close scene</button>
+        </div>
+      }
+    </header>
+
+    <div class="card">
+      <app-steps
+        [steps]="steps"
+        [current]="step()"
+        [complete]="scene.status === 'Closed'"
+        [cancelled]="scene.status === 'Cancelled'"
+        label="Scene progress"
+      />
+    </div>
+
+    <div class="layout">
+      <div class="main">
+        <section class="card">
+          <div class="section-title">
+            <h2>Requirements</h2>
+            @if (assessment(); as a) {
+              <span class="count">assessed v{{ a.versionNumber }}</span>
+            }
+          </div>
+          <p class="muted small">
+            Each save creates a new version. The visualizer always assesses the latest one.
+          </p>
+          <textarea
+            [(ngModel)]="requirements"
+            rows="5"
+            maxlength="10000"
+            placeholder="Style, materials, number of views, camera angles…"
+            [disabled]="finished()"
+          ></textarea>
+          <div class="under">
+            <button
+              (click)="saveRequirements()"
+              [disabled]="actions.busy() || finished() || !requirements.trim()"
+            >
+              Save new version
+            </button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="section-title"><h2>Estimate and plan</h2></div>
+          @if (assessment(); as a) {
+            <div class="metrics">
+              <div>
+                <span class="k">Views</span><span class="v">{{ a.viewsCount }}</span>
+              </div>
+              <div>
+                <span class="k">Custom modeling</span
+                ><span class="v">{{ a.customModelingRatio * 100 | number: '1.0-0' }}%</span>
+              </div>
+              @for (m of complexity(); track m.label) {
+                <div>
+                  <span class="k">{{ m.label }}</span>
+                  <span class="pips" [attr.aria-label]="m.value + ' of 5'">
+                    @for (p of five; track p) {
+                      <i [class.on]="p <= m.value"></i>
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+
+            @if (prediction(); as p) {
+              <div class="predict">
+                <span class="muted small">ML prediction</span>
+                <strong>{{ p.predictedHours | number: '1.0-1' }} h</strong>
+                <span class="muted small">model {{ p.modelVersion }}</span>
+              </div>
+            }
+
+            @if (scene.status === 'AwaitingPlanApproval') {
+              @if (!prediction()) {
+                <div class="under">
+                  <button (click)="predict()" [disabled]="actions.busy()">Get ML prediction</button>
+                </div>
+              } @else {
+                <div class="form-inline under">
+                  <label
+                    >Approved hours
+                    <input type="number" min="0.5" step="0.5" [(ngModel)]="approvedHours"
+                  /></label>
+                  <label>
+                    Reason
+                    {{
+                      approvedHours !== prediction()!.predictedHours
+                        ? '(required, hours differ)'
+                        : '(optional)'
+                    }}
+                    <input [(ngModel)]="adjustmentReason" maxlength="2000" />
+                  </label>
+                  <button (click)="approve()" [disabled]="actions.busy() || !(approvedHours > 0)">
+                    Approve plan
+                  </button>
+                </div>
+              }
+            }
+          } @else {
+            <app-empty
+              title="No estimate yet"
+              text="The visualizer assesses the current requirements; the ML model then predicts the hours."
+            />
+          }
+        </section>
+
+        <section class="card">
+          <div class="section-title">
+            <h2>Renders</h2>
+            <span class="count">{{ renders().length }}</span>
+          </div>
+          <app-render-gallery
+            [orderId]="orderId()"
+            [sceneId]="sceneId()"
+            [renders]="renders()"
+            [selectedId]="selected()?.id ?? null"
+            (select)="selected.set($event)"
+          />
+          @if (selected()?.status === 'InternalReview' && scene.status === 'InternalReview') {
+            <app-decision
+              [title]="'Review v' + selected()!.versionNumber"
+              text="Publish it to the client, or return it with a comment."
+              approveLabel="Publish to the client"
+              changesLabel="Comment for the visualizer"
+              sendLabel="Return to the visualizer"
+              [busy]="actions.busy()"
+              (approve)="publish()"
+              (changes)="returnToVisualizer($event)"
+            />
+          }
+        </section>
+
+        <section class="card">
+          <div class="section-title">
+            <h2>Change requests</h2>
+            <span class="count">{{ revisions().length }}</span>
+          </div>
+          <app-revision-list
+            [revisions]="revisions()"
+            canClassify
+            (classify)="classifying.set($event)"
+          />
+
+          @if (classifying(); as revision) {
+            <div class="classify form">
+              <h3>Classify the client request</h3>
+              <p class="pre muted">{{ revision.comment }}</p>
+              <label>
+                Type
+                <select [(ngModel)]="classification">
+                  <option value="Correction">Correction: fix within the agreed scope</option>
+                  <option value="ScopeChange">
+                    Scope change: new requirements and a new estimate
+                  </option>
+                </select>
+              </label>
+              <label
+                >Explanation <input [(ngModel)]="classificationReason" maxlength="2000"
+              /></label>
+              @if (classification === 'ScopeChange') {
+                <label
+                  >Updated requirements
+                  <textarea [(ngModel)]="scopeRequirements" rows="4" maxlength="10000"></textarea>
+                </label>
+              }
+              <div class="row">
+                <button
+                  (click)="classify(revision)"
+                  [disabled]="
+                    actions.busy() ||
+                    !classificationReason.trim() ||
+                    (classification === 'ScopeChange' && !scopeRequirements.trim())
+                  "
+                >
+                  Save
+                </button>
+                <button class="secondary" (click)="classifying.set(null)">Cancel</button>
+              </div>
+            </div>
+          }
+        </section>
+
+        @if (!finished()) {
+          <details class="zone danger">
+            <summary>Cancel the scene</summary>
+            <div class="zone-body">
+              <p class="muted small flush">
+                The scene stops; its history stays. The order can be completed without it.
+              </p>
+              <label>Reason <input [(ngModel)]="cancelReason" maxlength="2000" /></label>
+              <div>
+                <button
+                  class="danger"
+                  (click)="cancelScene()"
+                  [disabled]="actions.busy() || !cancelReason.trim()"
+                >
+                  Cancel scene
+                </button>
+              </div>
+            </div>
+          </details>
+        }
+      </div>
+
+      <aside class="aside">
+        <section class="card">
+          <div class="section-title"><h2>Visualizer</h2></div>
+          <div class="form">
+            <select [(ngModel)]="visualizerId" [disabled]="finished()" aria-label="Visualizer">
+              <option value="">Choose…</option>
+              @for (visualizer of visualizers(); track visualizer.id) {
+                <option [value]="visualizer.id">{{ visualizer.email }}</option>
+              }
+            </select>
+            <div>
+              <button (click)="assign()" [disabled]="actions.busy() || finished() || !visualizerId">
+                Assign
+              </button>
+            </div>
+          </div>
+          <details class="replace">
+            <summary class="small">Replace the current visualizer</summary>
+            <div class="form">
+              <label
+                >Reason
+                <input [(ngModel)]="reassignReason" maxlength="2000" [disabled]="finished()"
+              /></label>
+              <div>
+                <button
+                  class="secondary"
+                  (click)="reassign()"
+                  [disabled]="
+                    actions.busy() || finished() || !visualizerId || !reassignReason.trim()
+                  "
+                >
+                  Replace visualizer
+                </button>
+              </div>
+              <p class="muted small flush">
+                The previous visualizer's time and renders stay in history.
+              </p>
+            </div>
+          </details>
+        </section>
+
+        @if (time(); as t) {
+          <section class="card">
+            <div class="section-title">
+              <h2>Time</h2>
+              @if (t.isOverPlan) {
+                <span class="badge danger">Over plan</span>
+              }
+            </div>
+            <div class="hours">
+              <strong>{{ t.actualHours | number: '1.0-1' }} h</strong>
+              <span class="muted">of {{ t.approvedHours ?? '—' }} h planned</span>
+            </div>
+            <div class="meter" [class.over]="t.isOverPlan">
+              <span [style.width.%]="timePercent()"></span>
+            </div>
+            <ul class="entries">
+              @for (entry of t.entries; track entry.id) {
+                <li>
+                  <span class="date">{{ entry.workDate | date: 'd MMM' }}</span>
+                  <span class="what">{{ entry.description }}</span>
+                  <span class="hrs">{{ entry.hours }} h</span>
+                </li>
+              } @empty {
+                <li class="empty">No time recorded.</li>
+              }
+            </ul>
+          </section>
+        }
+
+        <app-chat
+          [orderId]="orderId()"
+          [sceneId]="sceneId()"
+          title="Chat with the visualizer"
+          [readOnly]="finished()"
+        />
+      </aside>
+    </div>
+  } @else if (!actions.error()) {
+    <app-skeleton-rows [rows]="3" heading />
+  }
+</div>

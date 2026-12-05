@@ -2,11 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <title>ArchViz</title>
+  <title>Planlight · 3D renders for architects</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light dark">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+  <!-- the saved theme before the app starts, so a light page never flashes dark -->
+  <script>try{var t=localStorage.getItem('planlight.theme')||localStorage.getItem('archviz.landing.theme');document.documentElement.dataset.theme=t==='light'?'light':'dark'}catch(e){}</script>
 </head>
 <body>
   <app-root></app-root>

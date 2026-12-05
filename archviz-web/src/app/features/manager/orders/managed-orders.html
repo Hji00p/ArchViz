@@ -1,0 +1,55 @@
+<div class="page">
+  <header class="page-head">
+    <div>
+      <h1>Managed orders</h1>
+      <div class="meta">
+        <span>{{ orders() ? orders()!.totalCount + ' in total' : 'Loading…' }}</span>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="button" routerLink="/manager/queue">Take a new order</a>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="alert error">{{ error() }}</div>
+  }
+
+  @if (orders(); as page) {
+    <section>
+      <div class="chips filters" role="tablist" aria-label="Filter orders">
+        @for (f of filters; track f.id) {
+          <button
+            type="button"
+            role="tab"
+            [class.active]="filter() === f.id"
+            [attr.aria-selected]="filter() === f.id"
+            (click)="filter.set(f.id)"
+          >
+            {{ f.label }} <span class="n">{{ counts()[f.id] }}</span>
+          </button>
+        }
+      </div>
+
+      <ul class="rows">
+        @for (order of visible(); track order.id) {
+          <li><app-order-row [order]="order" [link]="['/manager/orders', order.id]" /></li>
+        } @empty {
+          <li class="card">
+            <app-empty
+              icon="inbox"
+              title="No orders here"
+              text="Orders you take from the queue appear in this list."
+            >
+              <a class="button" routerLink="/manager/queue">Open the queue</a>
+            </app-empty>
+          </li>
+        }
+      </ul>
+
+      <app-pager [page]="page.page" [totalPages]="page.totalPages" (pageChange)="load($event)" />
+    </section>
+  } @else {
+    <app-skeleton-rows [rows]="4" />
+  }
+</div>
