@@ -57,6 +57,7 @@ public sealed class ArchVizApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Redis", "");
         builder.UseSetting("Storage:RootPath", _storageRoot);
         builder.UseSetting("Seed:AdminEmail", "");
+        builder.UseSetting("Seed:DemoPassword", "");
 
         builder.ConfigureTestServices(services =>
         {

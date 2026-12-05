@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ArchViz.Api.Controllers;
 
 /// <summary>User pickers for managers: whom to assign a scene or transfer an order to.</summary>
-[Authorize(Roles = "Manager,Admin")]
+[Authorize(Roles = Roles.Manager + "," + Roles.Admin)]
 [Route("api/users")]
 public sealed class UsersController : ApiControllerBase
 {

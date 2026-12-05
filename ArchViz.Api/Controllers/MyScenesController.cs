@@ -1,11 +1,12 @@
 ﻿using ArchViz.Application.Scenes;
+using ArchViz.Application.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ArchViz.Api.Controllers;
 
 /// <summary>Work of the visualizer on scenes with an active assignment.</summary>
-[Authorize(Roles = "Visualizer")]
+[Authorize(Roles = Roles.Visualizer)]
 [Route("api/scenes/mine")]
 public sealed class MyScenesController : ApiControllerBase
 {

@@ -30,7 +30,7 @@ public sealed class AccountService(
         var token = Encode(await users.GenerateEmailConfirmationTokenAsync(user));
         var link = $"{FrontendUrl()}/confirm-email?userId={Uri.EscapeDataString(user.Id)}&token={token}";
 
-        await email.SendAsync(user.Email, "Confirm your ArchViz email",
+        await email.SendAsync(user.Email, "Confirm your Planlight email",
             $"<p>Confirm your email by opening <a href=\"{WebUtility.HtmlEncode(link)}\">this link</a>.</p>",
             CancellationToken.None);
     }
@@ -57,7 +57,7 @@ public sealed class AccountService(
         var token = Encode(await users.GeneratePasswordResetTokenAsync(user));
         var link = $"{FrontendUrl()}/reset-password?email={Uri.EscapeDataString(user.Email)}&token={token}";
 
-        await email.SendAsync(user.Email, "Reset your ArchViz password",
+        await email.SendAsync(user.Email, "Reset your Planlight password",
             $"<p>Set a new password by opening <a href=\"{WebUtility.HtmlEncode(link)}\">this link</a>. " +
             "If you did not ask for it, ignore this email.</p>",
             CancellationToken.None);

@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ArchViz.Api.Controllers;
 
 /// <summary>Administration: users and roles, ML model versions, and the audit trail.</summary>
-[Authorize(Roles = "Admin")]
+[Authorize(Roles = Roles.Admin)]
 [Route("api/admin")]
 public sealed class AdminController : ApiControllerBase
 {

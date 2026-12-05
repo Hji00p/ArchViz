@@ -1,4 +1,5 @@
 using ArchViz.Application.Scenes;
+using ArchViz.Application.Users;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,7 +8,7 @@ namespace ArchViz.Api.Controllers;
 [Authorize]
 public sealed class SceneTimeController : ApiControllerBase
 {
-    [Authorize(Roles = "Visualizer")]
+    [Authorize(Roles = Roles.Visualizer)]
     [HttpGet("api/scenes/mine/{sceneId:int}/time-entries")]
     public async Task<IActionResult> GetOwn(
         int sceneId, [FromServices] GetSceneTimeHandler handler, CancellationToken ct)
@@ -16,7 +17,7 @@ public sealed class SceneTimeController : ApiControllerBase
         return entries is null ? NotFound() : Ok(entries);
     }
 
-    [Authorize(Roles = "Visualizer")]
+    [Authorize(Roles = Roles.Visualizer)]
     [HttpPost("api/scenes/mine/{sceneId:int}/time-entries")]
     public async Task<IActionResult> Add(
         int sceneId, TimeEntryInput input, [FromServices] SaveTimeEntryHandler handler, CancellationToken ct)
@@ -25,7 +26,7 @@ public sealed class SceneTimeController : ApiControllerBase
         return ToActionResult(result, created: true);
     }
 
-    [Authorize(Roles = "Visualizer")]
+    [Authorize(Roles = Roles.Visualizer)]
     [HttpPut("api/scenes/mine/{sceneId:int}/time-entries/{entryId:int}")]
     public async Task<IActionResult> Edit(
         int sceneId, int entryId, TimeEntryInput input,
@@ -35,7 +36,7 @@ public sealed class SceneTimeController : ApiControllerBase
         return ToActionResult(result);
     }
 
-    [Authorize(Roles = "Manager")]
+    [Authorize(Roles = Roles.Manager)]
     [HttpGet("api/orders/{orderId:int}/scenes/{sceneId:int}/time-summary")]
     public async Task<IActionResult> GetSummary(
         int orderId, int sceneId, [FromServices] GetSceneTimeHandler handler, CancellationToken ct)
